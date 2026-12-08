@@ -1,0 +1,996 @@
+{% extends "base.html" %}
+{% block title %}Pricing Tool Alerts{% endblock %}
+{% block page_title %}Pricing Tool Alerts{% endblock %}
+
+{% block content %}
+<div class="greeting-row" style="align-items: flex-start; margin-bottom: 16px;">
+  <div>
+    <h2 class="greeting-text">Pricing Tool Alerts 🔔</h2>
+    <p class="greeting-date">Live monitoring of yard pricing status and active part type health</p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <button class="expand-btn" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);" onclick="refreshCurrentTab()">
+      🔄 Refresh Alerts
+    </button>
+  </div>
+</div>
+
+<!-- ==========================================
+     ALERT TABS HEADER
+     ========================================== -->
+<div class="alerts-tabs-nav" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px;">
+  <button 
+    id="tab-btn-unpriced" 
+    class="alert-tab-btn active" 
+    onclick="switchAlertTab('unpriced')"
+    style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 18px; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius-lg); color: var(--accent); font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);">
+    <span style="font-size: 20px;">🏪</span>
+    <span>Yards Not Pricing Alerts</span>
+  </button>
+
+  <button 
+    id="tab-btn-decrease" 
+    class="alert-tab-btn" 
+    onclick="switchAlertTab('decrease')"
+    style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 18px; background: var(--surface-2); border: 2px solid var(--border); border-radius: var(--radius-lg); color: var(--text-muted); font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: none; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);">
+    <span style="font-size: 20px;">📉</span>
+    <span>Decrease in Active Part Types</span>
+  </button>
+
+  <button 
+    id="tab-btn-daysinstock" 
+    class="alert-tab-btn" 
+    onclick="switchAlertTab('daysinstock')"
+    style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 18px; background: var(--surface-2); border: 2px solid var(--border); border-radius: var(--radius-lg); color: var(--text-muted); font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: none; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);">
+    <span style="font-size: 20px;">🏷️</span>
+    <span>Yards without Days In Stock Discounts</span>
+  </button>
+</div>
+
+
+<!-- ==========================================
+     TAB 1: YARDS NOT PRICING ALERTS
+     ========================================== -->
+<div id="tab-content-unpriced" class="alert-tab-pane">
+
+  <!-- Database Notice Bar -->
+  <div class="alert-status-bar" style="margin-bottom: 18px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span class="status-dot online"></span>
+      <span>Connected to <strong>MySQL (inventories)</strong></span>
+    </div>
+    <div id="settledDateBadge"
+         style="color: var(--text-muted); font-size: 13px; cursor: help;"
+         title="Pricing counts reach the database about 2 days after each date, so these alerts reflect pricing activity through this date. Anything priced after it will show up once the data is loaded.">
+      📅 Data as of: <strong id="settledDateVal" style="color: var(--text);">Loading...</strong>
+      <span id="settledDateLag" style="margin-left: 6px; font-size: 12px;"></span>
+    </div>
+  </div>
+
+  <!-- 4 Interactive Tile Cards -->
+  <div class="alerts-tile-grid">
+
+    <!-- Tile 1: 2 to 6 Days Past Due -->
+    <div class="alert-tile-card tile-warning" id="tile-2day" onclick="selectAlertTile('2day', 'Yards Not Priced in 2 to 6 Days')">
+      <div class="tile-header">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-tag">2-6 Days</span>
+      </div>
+      <div class="tile-count" id="count-2day">—</div>
+      <div class="tile-title">Didn't Price in 2-6 Days</div>
+      <div class="tile-subtext">Needs attention / potential stalled feed</div>
+      <div class="tile-action-hint">Click to inspect yards ▾</div>
+    </div>
+
+    <!-- Tile 2: 7 to 30 Days Past Due -->
+    <div class="alert-tile-card tile-danger" id="tile-7day" onclick="selectAlertTile('7day', 'Yards Not Priced in 7 to 30 Days')">
+      <div class="tile-header">
+        <span class="tile-icon">⚠️</span>
+        <span class="tile-tag">7-30 Days</span>
+      </div>
+      <div class="tile-count" id="count-7day">—</div>
+      <div class="tile-title">Didn't Price in 7-30 Days</div>
+      <div class="tile-subtext">Critical delay / stalled pricing queue</div>
+      <div class="tile-action-hint">Click to inspect yards ▾</div>
+    </div>
+
+    <!-- Tile 3: 30+ Days Past Due -->
+    <div class="alert-tile-card tile-critical" id="tile-30day" onclick="selectAlertTile('30day', 'Yards Not Priced in 30+ Days')">
+      <div class="tile-header">
+        <span class="tile-icon">🚨</span>
+        <span class="tile-tag">30+ Days</span>
+      </div>
+      <div class="tile-count" id="count-30day">—</div>
+      <div class="tile-title">Didn't Price in 30+ Days</div>
+      <div class="tile-subtext">Dormant or disconnected</div>
+      <div class="tile-action-hint">Click to inspect yards ▾</div>
+    </div>
+
+    <!-- Tile 4: Never Priced -->
+    <div class="alert-tile-card tile-neutral" id="tile-never" onclick="selectAlertTile('never', 'Yards That Have Never Priced')">
+      <div class="tile-header">
+        <span class="tile-icon">❓</span>
+        <span class="tile-tag">Never</span>
+      </div>
+      <div class="tile-count" id="count-never">—</div>
+      <div class="tile-title">Never Priced</div>
+      <div class="tile-subtext">Configured eligible but no price history</div>
+      <div class="tile-action-hint">Click to inspect yards ▾</div>
+    </div>
+
+  </div>
+
+  <!-- Expandable Drawer for Active Selected Tile -->
+  <div class="alert-detail-panel card" id="alertDetailPanel" style="margin-top: 20px;">
+    <div class="card-header" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <h3 class="card-title" id="detailPanelTitle">Yards Drilldown</h3>
+        <span class="card-subtitle" id="detailPanelSubtitle">Click any tile above to expand its detailed yard list</span>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input 
+          type="text" 
+          id="detailSearchInput" 
+          class="filter-input" 
+          placeholder="🔍 Filter by alias…" 
+          style="min-width: 180px; padding: 6px 10px;"
+          oninput="filterYardTable()"
+        />
+        <button class="expand-btn" id="exportCsvBtn" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);" onclick="exportTableToCSV()">
+          📥 Export CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="detail-content-wrap" id="detailContentWrap">
+      <div class="report-placeholder" style="padding: 32px;">
+        👆 Select any of the cards above to expand the list of yard aliases and their exact days unpriced.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ==========================================
+     TAB 2: DECREASE IN ACTIVE PART TYPES ALERTS
+     ========================================== -->
+<div id="tab-content-decrease" class="alert-tab-pane" style="display: none;">
+
+  <!-- PostgreSQL Notice Bar -->
+  <div class="alert-status-bar" style="margin-bottom: 18px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span class="status-dot online"></span>
+      <span>Connected to <strong>PostgreSQL (res_included_part_types)</strong></span>
+    </div>
+    <div style="color: var(--text-muted); font-size: 12px;">
+      Active Part Types Health Monitor (2 Days / 7 Days / 1 Month)
+    </div>
+  </div>
+
+  <!-- 3 Interactive Decrease Tile Cards -->
+  <div class="alerts-tile-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+
+    <!-- Tile 1: 2-Day Decrease -->
+    <div class="alert-tile-card tile-warning" id="tile-decrease-2day" onclick="selectDecreaseTile('2day', 'Accounts with Active Part Types Decreased (Past 2 Days)')">
+      <div class="tile-header">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-tag">2 Days</span>
+      </div>
+      <div class="tile-count" id="count-decrease-2day">—</div>
+      <div class="tile-title">Decrease in Last 2 Days</div>
+      <div class="tile-subtext" id="subtext-decrease-2day">Calculating deactivated parts...</div>
+      <div class="tile-action-hint">Click to inspect accounts ▾</div>
+    </div>
+
+    <!-- Tile 2: 7-Day Decrease -->
+    <div class="alert-tile-card tile-danger" id="tile-decrease-7day" onclick="selectDecreaseTile('7day', 'Accounts with Active Part Types Decreased (Past 7 Days)')">
+      <div class="tile-header">
+        <span class="tile-icon">⚠️</span>
+        <span class="tile-tag">7 Days</span>
+      </div>
+      <div class="tile-count" id="count-decrease-7day">—</div>
+      <div class="tile-title">Decrease in Last 7 Days</div>
+      <div class="tile-subtext" id="subtext-decrease-7day">Calculating deactivated parts...</div>
+      <div class="tile-action-hint">Click to inspect accounts ▾</div>
+    </div>
+
+    <!-- Tile 3: 1-Month (30-Day) Decrease -->
+    <div class="alert-tile-card tile-critical" id="tile-decrease-30day" onclick="selectDecreaseTile('30day', 'Accounts with Active Part Types Decreased (Past 1 Month)')">
+      <div class="tile-header">
+        <span class="tile-icon">🚨</span>
+        <span class="tile-tag">1 Month</span>
+      </div>
+      <div class="tile-count" id="count-decrease-30day">—</div>
+      <div class="tile-title">Decrease in Last Month</div>
+      <div class="tile-subtext" id="subtext-decrease-30day">Calculating deactivated parts...</div>
+      <div class="tile-action-hint">Click to inspect accounts ▾</div>
+    </div>
+
+  </div>
+
+  <!-- Detail Drilldown Panel for Decrease Tab -->
+  <div class="alert-detail-panel card" id="decreaseDetailPanel" style="margin-top: 20px;">
+    <div class="card-header" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <h3 class="card-title" id="decreaseDetailTitle">Accounts Drilldown</h3>
+        <span class="card-subtitle" id="decreaseDetailSubtitle">Select a time period above to view affected accounts</span>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input 
+          type="text" 
+          id="decreaseSearchInput" 
+          class="filter-input" 
+          placeholder="🔍 Filter by alias…" 
+          style="min-width: 180px; padding: 6px 10px;"
+          oninput="filterDecreaseTable()"
+        />
+        <button class="expand-btn" id="exportDecreaseCsvBtn" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);" onclick="exportDecreaseTableToCSV()">
+          📥 Export CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="detail-content-wrap" id="decreaseDetailWrap">
+      <div class="report-placeholder" style="padding: 32px;">
+        👆 Click any time period above (2 Days, 7 Days, or 1 Month) to load the affected accounts and part type decrease breakdown.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ==========================================
+     TAB 3: YARDS WITHOUT DAYS IN STOCK DISCOUNTS
+     ========================================== -->
+<div id="tab-content-daysinstock" class="alert-tab-pane" style="display: none;">
+
+  <!-- PostgreSQL Notice Bar -->
+  <div class="alert-status-bar" style="margin-bottom: 18px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span class="status-dot online"></span>
+      <span>Connected to <strong>PostgreSQL (res_included_part_types)</strong></span>
+    </div>
+    <div style="color: var(--text-muted); font-size: 12px;">
+      Active Pricing Yards with &lt; 25% of Active Part Types having Age Adjustments
+    </div>
+  </div>
+
+  <!-- Summary Tiles -->
+  <div class="alerts-tile-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+
+    <!-- Tile 1: Total Yards Lacking Discounts -->
+    <div class="alert-tile-card tile-critical active-tile" id="tile-discounts-all" onclick="selectDiscountsTile('all', 'All Yards Lacking Age Discounts (&lt; 25%)')">
+      <div class="tile-header">
+        <span class="tile-icon">🚨</span>
+        <span class="tile-tag">&lt; 25% Active</span>
+      </div>
+      <div class="tile-count" id="count-discounts-all">—</div>
+      <div class="tile-title">Total Yards with Little/No Discounts</div>
+      <div class="tile-subtext">Less than 25% of active part types have age adjustments</div>
+      <div class="tile-action-hint">Click to inspect accounts ▾</div>
+    </div>
+
+    <!-- Tile 2: 0% Age Discounts -->
+    <div class="alert-tile-card tile-danger" id="tile-discounts-zero" onclick="selectDiscountsTile('zero', 'Yards with Zero (0%) Age Discounts')">
+      <div class="tile-header">
+        <span class="tile-icon">⚠️</span>
+        <span class="tile-tag">0% Discounted</span>
+      </div>
+      <div class="tile-count" id="count-discounts-zero">—</div>
+      <div class="tile-title">Zero Age Discounts Configured</div>
+      <div class="tile-subtext">Completely missing days-in-stock aging rules</div>
+      <div class="tile-action-hint">Click to inspect accounts ▾</div>
+    </div>
+
+    <!-- Tile 3: Partial Discounts (1% - 24.9%) -->
+    <div class="alert-tile-card tile-warning" id="tile-discounts-partial" onclick="selectDiscountsTile('partial', 'Yards with Partial Age Discounts (1% – 24.9%)')">
+      <div class="tile-header">
+        <span class="tile-icon">⏱️</span>
+        <span class="tile-tag">Partial</span>
+      </div>
+      <div class="tile-count" id="count-discounts-partial">—</div>
+      <div class="tile-title">Low / Incomplete Discounts</div>
+      <div class="tile-subtext">Some parts discounted, but under 25% coverage</div>
+      <div class="tile-action-hint">Click to inspect accounts ▾</div>
+    </div>
+
+  </div>
+
+  <!-- Detail Drilldown Panel -->
+  <div class="alert-detail-panel card" id="discountsDetailPanel" style="margin-top: 20px;">
+    <div class="card-header" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <h3 class="card-title" id="discountsDetailTitle">Yards Drilldown</h3>
+        <span class="card-subtitle" id="discountsDetailSubtitle">Active part types vs. parts configured with days in stock discounts</span>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input 
+          type="text" 
+          id="discountsSearchInput" 
+          class="filter-input" 
+          placeholder="🔍 Filter by alias…" 
+          style="min-width: 180px; padding: 6px 10px;"
+          oninput="filterDiscountsTable()"
+        />
+        <button class="expand-btn" id="exportDiscountsCsvBtn" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);" onclick="exportDiscountsTableToCSV()">
+          📥 Export CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="detail-content-wrap" id="discountsDetailWrap">
+      <div class="report-placeholder" style="padding: 32px;">
+        Loading yards without days in stock discounts...
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentDetailRows = [];
+let currentTileKey = null;
+
+let currentDecreaseRows = [];
+let currentDecreaseKey = null;
+
+let currentDiscountsRows = [];
+let currentDiscountsKey = 'all';
+
+let activeTab = 'unpriced';
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadAlertsSummary();
+});
+
+function switchAlertTab(tabName) {
+  activeTab = tabName;
+  const btnUnpriced = document.getElementById('tab-btn-unpriced');
+  const btnDecrease = document.getElementById('tab-btn-decrease');
+  const btnDiscounts = document.getElementById('tab-btn-daysinstock');
+
+  const paneUnpriced = document.getElementById('tab-content-unpriced');
+  const paneDecrease = document.getElementById('tab-content-decrease');
+  const paneDiscounts = document.getElementById('tab-content-daysinstock');
+
+  // Reset all buttons to inactive state
+  [btnUnpriced, btnDecrease, btnDiscounts].forEach(btn => {
+    if (!btn) return;
+    btn.style.background = 'var(--surface-2)';
+    btn.style.borderColor = 'var(--border)';
+    btn.style.color = 'var(--text-muted)';
+    btn.style.fontWeight = '600';
+    btn.style.boxShadow = 'none';
+  });
+
+  // Hide all panes
+  [paneUnpriced, paneDecrease, paneDiscounts].forEach(pane => {
+    if (pane) pane.style.display = 'none';
+  });
+
+  if (tabName === 'unpriced') {
+    btnUnpriced.style.background = 'var(--surface)';
+    btnUnpriced.style.borderColor = 'var(--accent)';
+    btnUnpriced.style.color = 'var(--accent)';
+    btnUnpriced.style.fontWeight = '700';
+    btnUnpriced.style.boxShadow = '0 4px 14px rgba(37, 99, 235, 0.18)';
+    paneUnpriced.style.display = 'block';
+    selectAlertTile('all', 'All Monitored Yards');
+  } else if (tabName === 'decrease') {
+    btnDecrease.style.background = 'var(--surface)';
+    btnDecrease.style.borderColor = 'var(--accent)';
+    btnDecrease.style.color = 'var(--accent)';
+    btnDecrease.style.fontWeight = '700';
+    btnDecrease.style.boxShadow = '0 4px 14px rgba(37, 99, 235, 0.18)';
+    paneDecrease.style.display = 'block';
+    loadDecreaseAlertsSummary(true);
+  } else if (tabName === 'daysinstock') {
+    btnDiscounts.style.background = 'var(--surface)';
+    btnDiscounts.style.borderColor = 'var(--accent)';
+    btnDiscounts.style.color = 'var(--accent)';
+    btnDiscounts.style.fontWeight = '700';
+    btnDiscounts.style.boxShadow = '0 4px 14px rgba(37, 99, 235, 0.18)';
+    paneDiscounts.style.display = 'block';
+    loadDiscountsAlerts();
+  }
+}
+
+function refreshCurrentTab() {
+  if (activeTab === 'unpriced') {
+    loadAlertsSummary();
+  } else if (activeTab === 'decrease') {
+    loadDecreaseAlertsSummary();
+  } else if (activeTab === 'daysinstock') {
+    loadDiscountsAlerts();
+  }
+}
+
+/* ============================================================
+   TAB 1: UNPRICED YARDS LOGIC (MySQL)
+   ============================================================ */
+async function loadAlertsSummary() {
+  const count2 = document.getElementById("count-2day");
+  const count7 = document.getElementById("count-7day");
+  const count30 = document.getElementById("count-30day");
+  const countNever = document.getElementById("count-never");
+  const settledVal = document.getElementById("settledDateVal");
+
+  [count2, count7, count30, countNever].forEach(el => el.textContent = "…");
+
+  try {
+    const res = await fetch("/api/alerts/summary");
+    const data = await res.json();
+
+    if (!data.success) {
+      document.getElementById("detailContentWrap").innerHTML = `
+        <div class="report-error" style="margin: 20px;">
+          <div class="error-title">⚠️ Failed to Load MySQL Alerts Summary</div>
+          <div class="error-msg">${data.error}</div>
+          <div class="error-hint">Verify MySQL database credentials in <code>.env</code>.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const s = data.summary;
+    count2.textContent = Number(s.stale_2day_count).toLocaleString();
+    count7.textContent = Number(s.stale_7day_count).toLocaleString();
+    count30.textContent = Number(s.stale_30day_count).toLocaleString();
+    countNever.textContent = Number(s.never_priced_count).toLocaleString();
+
+    settledVal.textContent = s.settled_date || "N/A";
+
+    // Show how far behind today the data is (pricing counts load ~2 days late).
+    const lagEl = document.getElementById("settledDateLag");
+    if (lagEl) {
+      lagEl.textContent = "";
+      if (s.settled_date) {
+        const [y, m, d] = s.settled_date.split("-").map(Number);
+        const now = new Date();
+        const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const lag = Math.round((todayUTC - Date.UTC(y, m - 1, d)) / 86400000);
+        if (lag <= 0) {
+          lagEl.textContent = "(up to date)";
+        } else {
+          lagEl.textContent = `(${lag} day${lag === 1 ? "" : "s"} behind today)`;
+          lagEl.style.color = lag > 2 ? "var(--danger, #dc2626)" : "var(--text-muted)";
+        }
+      }
+    }
+
+    const totalStale = s.stale_2day_count || 0;
+    const navBadge = document.getElementById("navAlertBadge");
+    if (navBadge) {
+      navBadge.textContent = totalStale;
+    }
+
+    if (currentTileKey) {
+      selectAlertTile(currentTileKey, document.getElementById("detailPanelTitle").textContent);
+    } else {
+      selectAlertTile('all', 'All Monitored Yards');
+    }
+
+  } catch (err) {
+    document.getElementById("detailContentWrap").innerHTML = `
+      <div class="report-error" style="margin: 20px;">
+        <div class="error-title">⚠️ Request Error</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+async function selectAlertTile(tileKey, titleText) {
+  currentTileKey = tileKey;
+
+  document.querySelectorAll("#tab-content-unpriced .alert-tile-card").forEach(c => c.classList.remove("active-tile"));
+  const activeTile = document.getElementById(`tile-${tileKey}`);
+  if (activeTile) activeTile.classList.add("active-tile");
+
+  document.getElementById("detailPanelTitle").textContent = titleText;
+  document.getElementById("detailPanelSubtitle").textContent = "Loading yard records from MySQL...";
+
+  const container = document.getElementById("detailContentWrap");
+  container.innerHTML = `
+    <div class="report-loading" style="padding: 30px;">
+      <span class="spinner">⏳</span> Fetching matching yards...
+    </div>
+  `;
+
+  try {
+    const res = await fetch(`/api/alerts/detail/${tileKey}`);
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error" style="margin: 20px;">
+          <div class="error-title">⚠️ Query Execution Failed</div>
+          <div class="error-msg">${data.error}</div>
+        </div>
+      `;
+      return;
+    }
+
+    currentDetailRows = data.rows || [];
+    document.getElementById("detailPanelSubtitle").textContent = `Displaying ${currentDetailRows.length} affected yard(s)`;
+    renderYardTable(currentDetailRows);
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error" style="margin: 20px;">
+        <div class="error-title">⚠️ Request Error</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+function renderYardTable(rows) {
+  const container = document.getElementById("detailContentWrap");
+
+  if (!rows || rows.length === 0) {
+    container.innerHTML = `
+      <div class="report-info" style="margin: 20px;">
+        🎉 Good news! No yards match this criteria.
+      </div>
+    `;
+    return;
+  }
+
+  const trs = rows.map((r, idx) => {
+    let daysBadge = "";
+    if (r.days_since_priced === null || r.days_since_priced === undefined) {
+      daysBadge = `<span class="badge-status badge-danger">Never Priced</span>`;
+    } else if (r.days_since_priced >= 30) {
+      daysBadge = `<span class="badge-status badge-danger">${r.days_since_priced} days ago</span>`;
+    } else if (r.days_since_priced >= 7) {
+      daysBadge = `<span class="badge-status badge-warning">${r.days_since_priced} days ago</span>`;
+    } else {
+      daysBadge = `<span class="badge-status badge-info">${r.days_since_priced} days ago</span>`;
+    }
+
+    const lastPricedStr = r.last_priced_date || '<span class="text-muted">None recorded</span>';
+
+    return `
+      <tr>
+        <td style="width: 50px; font-weight: 600; color: var(--text-muted);">${idx + 1}</td>
+        <td><strong style="color: var(--text);">${r.alias}</strong></td>
+        <td>${lastPricedStr}</td>
+        <td>${daysBadge}</td>
+      </tr>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="table-wrap report-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th>Yard Alias</th>
+            <th>Last Priced Date</th>
+            <th>Days Since Priced</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${trs}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function filterYardTable() {
+  const query = document.getElementById("detailSearchInput").value.toLowerCase().trim();
+  if (!query) {
+    renderYardTable(currentDetailRows);
+    return;
+  }
+  const filtered = currentDetailRows.filter(r => (r.alias || "").toLowerCase().includes(query));
+  renderYardTable(filtered);
+}
+
+// Shared CSV download helper. Uses a Blob (not a data: URL) because a "#" in a
+// data: URL starts the fragment and silently truncates everything after it.
+function downloadCSV(filename, headers, rows) {
+  const esc = v => {
+    const s = (v === null || v === undefined) ? '' : String(v);
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const lines = [headers, ...rows].map(r => r.map(esc).join(","));
+  const csv = "﻿" + lines.join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportTableToCSV() {
+  if (!currentDetailRows || currentDetailRows.length === 0) {
+    alert("No data available to export.");
+    return;
+  }
+  const query = (document.getElementById("detailSearchInput").value || "").toLowerCase().trim();
+  const exportRows = query
+    ? currentDetailRows.filter(r => (r.alias || "").toLowerCase().includes(query))
+    : currentDetailRows;
+  const headers = ["#", "Yard Alias", "Last Priced Date", "Days Since Priced"];
+  const rows = exportRows.map((r, i) => [
+    i + 1,
+    r.alias,
+    r.last_priced_date,
+    r.days_since_priced ?? 'Never'
+  ]);
+  downloadCSV(`yards_alert_${currentTileKey || 'export'}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+}
+
+
+/* ============================================================
+   TAB 2: DECREASE IN ACTIVE PART TYPES LOGIC (PostgreSQL)
+   ============================================================ */
+async function loadDecreaseAlertsSummary(forceDefaultAll = false) {
+  const count2d = document.getElementById("count-decrease-2day");
+  const count7d = document.getElementById("count-decrease-7day");
+  const count30d = document.getElementById("count-decrease-30day");
+
+  const sub2d = document.getElementById("subtext-decrease-2day");
+  const sub7d = document.getElementById("subtext-decrease-7day");
+  const sub30d = document.getElementById("subtext-decrease-30day");
+
+  [count2d, count7d, count30d].forEach(el => el.textContent = "…");
+
+  try {
+    const res = await fetch("/api/alerts/part-types-decrease/summary");
+    const data = await res.json();
+
+    if (!data.success) {
+      document.getElementById("decreaseDetailWrap").innerHTML = `
+        <div class="report-error" style="margin: 20px;">
+          <div class="error-title">⚠️ Failed to Load PostgreSQL Part Types Alerts</div>
+          <div class="error-msg">${data.error}</div>
+        </div>
+      `;
+      return;
+    }
+
+    const s = data.summary;
+    count2d.textContent = s.yards_2d;
+    count7d.textContent = s.yards_7d;
+    count30d.textContent = s.yards_30d;
+
+    sub2d.textContent = `${s.parts_decreased_2d} total part type(s) deactivated`;
+    sub7d.textContent = `${s.parts_decreased_7d} total part type(s) deactivated`;
+    sub30d.textContent = `${s.parts_decreased_30d} total part type(s) deactivated`;
+
+    if (forceDefaultAll || !currentDecreaseKey) {
+      selectDecreaseTile('all', 'All Accounts with Active Part Type Decreases');
+    } else {
+      selectDecreaseTile(currentDecreaseKey, document.getElementById("decreaseDetailTitle").textContent);
+    }
+
+  } catch (err) {
+    document.getElementById("decreaseDetailWrap").innerHTML = `
+      <div class="report-error" style="margin: 20px;">
+        <div class="error-title">⚠️ Request Error</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+async function selectDecreaseTile(periodKey, titleText) {
+  currentDecreaseKey = periodKey;
+
+  document.querySelectorAll("#tab-content-decrease .alert-tile-card").forEach(c => c.classList.remove("active-tile"));
+  const activeTile = document.getElementById(`tile-decrease-${periodKey}`);
+  if (activeTile) activeTile.classList.add("active-tile");
+
+  document.getElementById("decreaseDetailTitle").textContent = titleText;
+  document.getElementById("decreaseDetailSubtitle").textContent = "Loading affected accounts from PostgreSQL...";
+
+  const container = document.getElementById("decreaseDetailWrap");
+  container.innerHTML = `
+    <div class="report-loading" style="padding: 30px;">
+      <span class="spinner">⏳</span> Fetching affected accounts...
+    </div>
+  `;
+
+  try {
+    const res = await fetch(`/api/alerts/part-types-decrease/detail/${periodKey}`);
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error" style="margin: 20px;">
+          <div class="error-title">⚠️ Query Execution Failed</div>
+          <div class="error-msg">${data.error}</div>
+        </div>
+      `;
+      return;
+    }
+
+    currentDecreaseRows = data.rows || [];
+    document.getElementById("decreaseDetailSubtitle").textContent = `Displaying ${currentDecreaseRows.length} account(s) with active part type decreases`;
+    renderDecreaseTable(currentDecreaseRows, periodKey);
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error" style="margin: 20px;">
+        <div class="error-title">⚠️ Request Error</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+function renderDecreaseTable(rows, periodKey) {
+  const container = document.getElementById("decreaseDetailWrap");
+
+  if (!rows || rows.length === 0) {
+    container.innerHTML = `
+      <div class="report-info" style="margin: 20px;">
+        🎉 Good news! No accounts had active part type decreases in this period.
+      </div>
+    `;
+    return;
+  }
+
+  const trs = rows.map((r, idx) => {
+    let decreaseVal = 0;
+    if (periodKey === '2day') decreaseVal = r.deactivated_2d;
+    else if (periodKey === '7day') decreaseVal = r.deactivated_7d;
+    else decreaseVal = r.deactivated_30d;
+
+    return `
+      <tr>
+        <td style="width: 50px; font-weight: 600; color: var(--text-muted);">${idx + 1}</td>
+        <td>
+          <strong style="color: var(--text);">${r.alias}</strong>
+          <a href="/tools/pricing/part-types-remaining" title="Inspect in Part Types Tool" style="margin-left: 6px; font-size: 11px; text-decoration: none; color: var(--accent);">↗</a>
+        </td>
+        <td><span class="badge-status badge-info">${r.current_active} active</span></td>
+        <td><span class="badge-status badge-danger">-${decreaseVal} parts</span></td>
+        <td><span style="font-size: 12px; color: var(--text-muted);">${r.deactivated_2d}</span></td>
+        <td><span style="font-size: 12px; color: var(--text-muted);">${r.deactivated_7d}</span></td>
+        <td><span style="font-size: 12px; color: var(--text-muted);">${r.deactivated_30d}</span></td>
+        <td style="font-size: 12px; color: var(--text-muted);">${r.latest_deactivation_date || '—'}</td>
+      </tr>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="table-wrap report-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th>Account Alias</th>
+            <th>Current Active</th>
+            <th>Decrease in Period</th>
+            <th>2d Drop</th>
+            <th>7d Drop</th>
+            <th>1mo Drop</th>
+            <th>Latest Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${trs}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function filterDecreaseTable() {
+  const query = document.getElementById("decreaseSearchInput").value.toLowerCase().trim();
+  if (!query) {
+    renderDecreaseTable(currentDecreaseRows, currentDecreaseKey);
+    return;
+  }
+  const filtered = currentDecreaseRows.filter(r => (r.alias || "").toLowerCase().includes(query));
+  renderDecreaseTable(filtered, currentDecreaseKey);
+}
+
+function exportDecreaseTableToCSV() {
+  if (!currentDecreaseRows || currentDecreaseRows.length === 0) {
+    alert("No data available to export.");
+    return;
+  }
+  const query = (document.getElementById("decreaseSearchInput").value || "").toLowerCase().trim();
+  const exportRows = query
+    ? currentDecreaseRows.filter(r => (r.alias || "").toLowerCase().includes(query))
+    : currentDecreaseRows;
+  const headers = ["#", "Account Alias", "Current Active", "2-Day Drop", "7-Day Drop", "1-Month Drop", "Latest Change Date"];
+  const rows = exportRows.map((r, i) => [
+    i + 1,
+    r.alias,
+    r.current_active,
+    r.deactivated_2d,
+    r.deactivated_7d,
+    r.deactivated_30d,
+    r.latest_deactivation_date
+  ]);
+  downloadCSV(`active_part_types_decrease_${currentDecreaseKey || 'export'}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+}
+
+
+/* ============================================================
+   TAB 3: YARDS WITHOUT DAYS IN STOCK DISCOUNTS (PostgreSQL)
+   ============================================================ */
+async function loadDiscountsAlerts() {
+  const countAll = document.getElementById("count-discounts-all");
+  const countZero = document.getElementById("count-discounts-zero");
+  const countPartial = document.getElementById("count-discounts-partial");
+  const container = document.getElementById("discountsDetailWrap");
+
+  [countAll, countZero, countPartial].forEach(el => el.textContent = "…");
+  container.innerHTML = `
+    <div class="report-loading" style="padding: 30px;">
+      <span class="spinner">⏳</span> Querying yards without days in stock discounts...
+    </div>
+  `;
+
+  try {
+    const res = await fetch("/api/alerts/days-in-stock-discounts");
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error" style="margin: 20px;">
+          <div class="error-title">⚠️ Failed to Load Discounts Alerts</div>
+          <div class="error-msg">${data.error}</div>
+        </div>
+      `;
+      return;
+    }
+
+    currentDiscountsRows = data.rows || [];
+    countAll.textContent = data.total_yards;
+    countZero.textContent = data.zero_discount_yards;
+    countPartial.textContent = data.partial_discount_yards;
+
+    selectDiscountsTile(currentDiscountsKey || 'all', document.getElementById("discountsDetailTitle").textContent);
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error" style="margin: 20px;">
+        <div class="error-title">⚠️ Request Error</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+function selectDiscountsTile(filterKey, titleText) {
+  currentDiscountsKey = filterKey;
+
+  document.querySelectorAll("#tab-content-daysinstock .alert-tile-card").forEach(c => c.classList.remove("active-tile"));
+  const activeTile = document.getElementById(`tile-discounts-${filterKey}`);
+  if (activeTile) activeTile.classList.add("active-tile");
+
+  document.getElementById("discountsDetailTitle").textContent = titleText;
+
+  let filtered = currentDiscountsRows;
+  if (filterKey === 'zero') {
+    filtered = currentDiscountsRows.filter(r => r.pct_with_discount === 0);
+  } else if (filterKey === 'partial') {
+    filtered = currentDiscountsRows.filter(r => r.pct_with_discount > 0 && r.pct_with_discount < 25);
+  }
+
+  document.getElementById("discountsDetailSubtitle").textContent = `Displaying ${filtered.length} yard(s) matching filter`;
+  renderDiscountsTable(filtered);
+}
+
+function renderDiscountsTable(rows) {
+  const container = document.getElementById("discountsDetailWrap");
+
+  if (!rows || rows.length === 0) {
+    container.innerHTML = `
+      <div class="report-info" style="margin: 20px;">
+        🎉 No yards match this criteria!
+      </div>
+    `;
+    return;
+  }
+
+  const trs = rows.map((r, idx) => {
+    let pctBadge = "";
+    if (r.pct_with_discount === 0) {
+      pctBadge = `<span class="badge-status badge-danger">0% Discounted</span>`;
+    } else {
+      pctBadge = `<span class="badge-status badge-warning">${r.pct_with_discount}% Discounted</span>`;
+    }
+
+    return `
+      <tr>
+        <td style="width: 50px; font-weight: 600; color: var(--text-muted);">${idx + 1}</td>
+        <td>
+          <strong style="color: var(--text);">${r.alias}</strong>
+          <a href="/pricing-tool-sql-tools" title="Configure in SQL Tools" style="margin-left: 6px; font-size: 11px; text-decoration: none; color: var(--accent);">🛠️</a>
+        </td>
+        <td><span class="badge-status badge-info">${r.active_part_types} active</span></td>
+        <td><strong>${r.active_with_discount}</strong></td>
+        <td>${pctBadge}</td>
+      </tr>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="table-wrap report-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th>Account Alias</th>
+            <th>Active Part Types</th>
+            <th>Parts with Days-In-Stock Discount</th>
+            <th>% with Discount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${trs}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function filterDiscountsTable() {
+  const query = document.getElementById("discountsSearchInput").value.toLowerCase().trim();
+  let baseRows = currentDiscountsRows;
+
+  if (currentDiscountsKey === 'zero') {
+    baseRows = currentDiscountsRows.filter(r => r.pct_with_discount === 0);
+  } else if (currentDiscountsKey === 'partial') {
+    baseRows = currentDiscountsRows.filter(r => r.pct_with_discount > 0 && r.pct_with_discount < 25);
+  }
+
+  if (!query) {
+    renderDiscountsTable(baseRows);
+    return;
+  }
+
+  const filtered = baseRows.filter(r => (r.alias || "").toLowerCase().includes(query));
+  renderDiscountsTable(filtered);
+}
+
+function exportDiscountsTableToCSV() {
+  let exportRows = currentDiscountsRows;
+  if (currentDiscountsKey === 'zero') {
+    exportRows = currentDiscountsRows.filter(r => r.pct_with_discount === 0);
+  } else if (currentDiscountsKey === 'partial') {
+    exportRows = currentDiscountsRows.filter(r => r.pct_with_discount > 0 && r.pct_with_discount < 25);
+  }
+
+  if (!exportRows || exportRows.length === 0) {
+    alert("No data available to export.");
+    return;
+  }
+
+  const query = (document.getElementById("discountsSearchInput").value || "").toLowerCase().trim();
+  if (query) {
+    exportRows = exportRows.filter(r => (r.alias || "").toLowerCase().includes(query));
+  }
+
+  const headers = ["#", "Account Alias", "Active Part Types", "Active with Discount", "% with Discount"];
+  const rows = exportRows.map((r, i) => [
+    i + 1,
+    r.alias,
+    r.active_part_types,
+    r.active_with_discount,
+    r.pct_with_discount
+  ]);
+  downloadCSV(`yards_without_days_in_stock_discounts_${currentDiscountsKey}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Part Types Remaining — Pricing Tool{% endblock %}
+{% block page_title %}Part Types Remaining{% endblock %}
+
+{% block content %}
+<div class="greeting-row" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+      <a href="/" style="text-decoration: none; font-size: 14px; color: var(--accent); font-weight: 600;">← Back to Dashboard</a>
+      <span style="color: var(--text-muted); font-size: 13px;">/ Pricing Tool</span>
+    </div>
+    <h2 class="greeting-text" style="display: flex; align-items: center; gap: 8px;">
+      <span>🏷️</span> Part Types Remaining
+      <span class="db-badge" style="font-size: 12px; vertical-align: middle;">PostgreSQL</span>
+    </h2>
+    <p class="greeting-date">Analyze part types in inventory vs. activated part types for a specific account alias.</p>
+  </div>
+</div>
+
+<div class="col-panel" style="margin-bottom: 24px;">
+  <div class="col-panel-header pricing-header">
+    <span class="col-panel-icon">🔍</span>
+    <h3 class="col-panel-title" style="font-size: 1.05rem;">Query Parameters</h3>
+  </div>
+  <div class="col-panel-body" style="padding: 24px;">
+    
+    <div class="query-input-bar" style="max-width: 600px;">
+      <label for="pricing-alias-input" class="input-label" style="font-size: 14px; margin-bottom: 6px; display: block;">
+        <strong>Account Alias (Variable 1):</strong>
+      </label>
+      <div class="input-group" style="display: flex; gap: 10px;">
+        <input 
+          type="text" 
+          id="pricing-alias-input" 
+          class="search-input" 
+          style="flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px;" 
+          placeholder="e.g. acme_auto" 
+          autofocus
+          onkeydown="if(event.key === 'Enter') runPartTypesRemaining();"
+        />
+        <button class="expand-btn" style="padding: 10px 20px; font-size: 14px; font-weight: 600;" onclick="runPartTypesRemaining()">
+          Run Query ⚡
+        </button>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">
+        Tip: Press Enter to execute query immediately.
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <div class="report-output-wrap" id="results-pricing" style="margin-top: 24px;">
+      <div class="report-placeholder" style="text-align: center; padding: 40px 20px;">
+        Enter an account alias above and click <strong>Run Query</strong> to see the active summary breakdown and list of unactivated part types.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+async function runPartTypesRemaining() {
+  const aliasInput = document.getElementById('pricing-alias-input');
+  const alias = aliasInput.value.trim();
+  const container = document.getElementById('results-pricing');
+
+  if (!alias) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Alias Required</div>
+        <div class="error-msg">Please enter an account alias in the box above.</div>
+      </div>
+    `;
+    aliasInput.focus();
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="report-loading" style="padding: 30px; text-align: center;">
+      <span class="spinner" style="font-size: 1.5rem;">⏳</span> 
+      <div style="margin-top: 8px;">Querying PostgreSQL database for alias <strong>${alias}</strong>...</div>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('/api/pricing/part-types-remaining', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias: alias })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error">
+          <div class="error-title">⚠️ Query Execution Failed</div>
+          <div class="error-msg">${data.error}</div>
+          <div class="error-hint">Verify database connectivity and table schemas in PostgreSQL.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const s = data.summary;
+    const items = data.items || [];
+
+    // Build the Summary Cards div
+    const summaryHtml = `
+      <div class="part-types-summary" id="Summary" style="margin-bottom: 24px;">
+        <div class="summary-section-title" style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">
+          📊 Summary for Alias: <code>${data.alias}</code>
+        </div>
+        <div class="summary-cards-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+          <div class="sum-card active-card" style="background: var(--surface-2); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius);">
+            <span class="sum-label" style="display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Active Part Types</span>
+            <span class="sum-val" style="display: block; font-size: 24px; font-weight: 800; color: var(--accent); margin-top: 4px;">${s.active_part_types ?? 0}</span>
+          </div>
+          <div class="sum-card inv-card" style="background: var(--surface-2); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius);">
+            <span class="sum-label" style="display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Inventoried Part Types</span>
+            <span class="sum-val" style="display: block; font-size: 24px; font-weight: 800; color: var(--info, #3b82f6); margin-top: 4px;">${s.inventoried_part_types ?? 0}</span>
+          </div>
+          <div class="sum-card remaining-card" style="background: var(--surface-2); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius);">
+            <span class="sum-label" style="display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Inventoried But Not Active</span>
+            <span class="sum-val" style="display: block; font-size: 24px; font-weight: 800; color: var(--warning, #f59e0b); margin-top: 4px;">${s.inventoried_not_active ?? 0}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Build the 'Part Types Inventoried But Not Active' div
+    let detailsHtml = '';
+    if (items.length > 0) {
+      const rows = items.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${item.part_type}</strong></td>
+          <td>${item.part_type_name || '<span class="text-muted">—</span>'}</td>
+          <td><span class="badge-status badge-info">${item.part_count ?? 0} in stock</span></td>
+        </tr>
+      `).join('');
+
+      detailsHtml = `
+        <div class="part-types-detail-section" id="Part Types Inventoried But Not Active">
+          <div class="summary-section-title" style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">
+            📦 Part Types Inventoried But Not Active (${items.length})
+          </div>
+          <div class="table-wrap report-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">#</th>
+                  <th>Part Type Code</th>
+                  <th>Part Type Name</th>
+                  <th>Inventory Count</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else {
+      detailsHtml = `
+        <div class="part-types-detail-section" id="Part Types Inventoried But Not Active">
+          <div class="summary-section-title" style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">
+            📦 Part Types Inventoried But Not Active
+          </div>
+          <div class="report-info" style="margin-top: 8px; padding: 16px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius); color: var(--success);">
+            🎉 All inventoried part types are already activated for this alias!
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = summaryHtml + detailsHtml;
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Request Failed</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+</script>
+{% endblock %}

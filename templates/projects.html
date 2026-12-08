@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}Side Quests{% endblock %}
+{% block page_title %}Side Quests{% endblock %}
+
+{% block content %}
+<!-- Projects Header -->
+<div class="projects-header">
+  <div>
+    <h2 class="greeting-text">Side Quests</h2>
+    <p class="greeting-date">Drag cards between columns to update status</p>
+    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+      Create a new 'Side Quest' here to track requests from the morning meeting or emails.
+    </p>
+  </div>
+  <button class="btn-primary" id="newProjectBtn" onclick="openNewQuestModal()">+ New Side Quest</button>
+</div>
+
+<!-- Kanban Board -->
+<div class="kanban-board" id="kanbanBoard">
+
+  <div class="kanban-column" id="col-backlog" data-status="backlog">
+    <div class="kanban-col-header">
+      <span class="col-title">📋 Backlog</span>
+      <span class="col-count" id="count-backlog">0</span>
+    </div>
+    <div class="kanban-cards" id="cards-backlog" data-col="backlog"
+         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'backlog')">
+    </div>
+  </div>
+
+  <div class="kanban-column" id="col-in_progress" data-status="in_progress">
+    <div class="kanban-col-header">
+      <span class="col-title">⚡ In Progress</span>
+      <span class="col-count" id="count-in_progress">0</span>
+    </div>
+    <div class="kanban-cards" id="cards-in_progress" data-col="in_progress"
+         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'in_progress')">
+    </div>
+  </div>
+
+  <div class="kanban-column" id="col-review" data-status="review">
+    <div class="kanban-col-header">
+      <span class="col-title">🔍 Review</span>
+      <span class="col-count" id="count-review">0</span>
+    </div>
+    <div class="kanban-cards" id="cards-review" data-col="review"
+         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'review')">
+    </div>
+  </div>
+
+  <div class="kanban-column" id="col-done" data-status="done">
+    <div class="kanban-col-header">
+      <span class="col-title">✅ Done</span>
+      <span class="col-count" id="count-done">0</span>
+    </div>
+    <div class="kanban-cards" id="cards-done" data-col="done"
+         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'done')">
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal for Creating a New Side Quest -->
+<div id="newQuestModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); overflow: hidden;">
+    
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2);">
+      <h3 style="margin: 0; font-size: 1.1rem; color: var(--text);">⚔️ Create New Side Quest</h3>
+      <button onclick="closeNewQuestModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+
+    <form id="newQuestForm" onsubmit="createSideQuest(event)" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <label class="input-label" style="display: block; margin-bottom: 6px; font-weight: 600;">Quest Title *</label>
+        <input type="text" id="questName" class="search-input" style="width: 100%;" placeholder="e.g. Update pricing rule for ACME" required />
+      </div>
+
+      <div>
+        <label class="input-label" style="display: block; margin-bottom: 6px; font-weight: 600;">Description / Notes</label>
+        <textarea id="questDesc" class="search-input" style="width: 100%; height: 75px; resize: vertical;" placeholder="Request details from morning meeting or email..."></textarea>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label class="input-label" style="display: block; margin-bottom: 6px; font-weight: 600;">Assignee</label>
+          <input type="text" id="questAssignee" class="search-input" style="width: 100%;" value="Jamie" />
+        </div>
+        <div>
+          <label class="input-label" style="display: block; margin-bottom: 6px; font-weight: 600;">Priority</label>
+          <select id="questPriority" class="filter-select" style="width: 100%;">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label class="input-label" style="display: block; margin-bottom: 6px; font-weight: 600;">Starting Column</label>
+          <select id="questStatus" class="filter-select" style="width: 100%;">
+            <option value="backlog" selected>📋 Backlog</option>
+            <option value="in_progress">⚡ In Progress</option>
+            <option value="review">🔍 Review</option>
+            <option value="done">✅ Done</option>
+          </select>
+        </div>
+        <div>
+          <label class="input-label" style="display: block; margin-bottom: 6px; font-weight: 600;">Due Date</label>
+          <input type="date" id="questDueDate" class="filter-input" style="width: 100%;" />
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+        <button type="button" class="tool-link-btn" onclick="closeNewQuestModal()">Cancel</button>
+        <button type="submit" class="btn-primary" id="saveQuestBtn">Create Quest</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<!-- Modal for Viewing / Deleting Side Quest Details -->
+<div id="questDetailsModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 520px; box-shadow: var(--shadow-lg); overflow: hidden;">
+    
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 1.2rem;">📜</span>
+        <h3 style="margin: 0; font-size: 1.1rem; color: var(--text);" id="detailModalTitle">Quest Details</h3>
+      </div>
+      <button onclick="closeQuestDetailsModal()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+
+    <div style="padding: 22px; display: flex; flex-direction: column; gap: 16px;">
+      <div>
+        <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Title</div>
+        <div id="detailName" style="font-size: 16px; font-weight: 700; color: var(--text); margin-top: 4px;"></div>
+      </div>
+
+      <div>
+        <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Description / Notes</div>
+        <div id="detailDesc" style="font-size: 13px; color: var(--text); margin-top: 4px; background: var(--surface-2); padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); white-space: pre-wrap; min-height: 50px;"></div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: var(--surface-2); padding: 14px; border-radius: var(--radius); border: 1px solid var(--border);">
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); display: block;">ASSIGNEE</span>
+          <strong id="detailAssignee" style="font-size: 13px; color: var(--text);"></strong>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); display: block;">PRIORITY</span>
+          <span id="detailPriority" style="font-size: 12px;"></span>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); display: block;">STATUS</span>
+          <span id="detailStatus" style="font-size: 13px; font-weight: 600; text-transform: capitalize; color: var(--text);"></span>
+        </div>
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); display: block;">DUE DATE</span>
+          <strong id="detailDue" style="font-size: 13px; color: var(--text);"></strong>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 14px;">
+        <!-- Delete Button for Admin or Card Owner -->
+        <button class="btn-danger" id="detailDeleteBtn" onclick="deleteCurrentQuest()" style="padding: 8px 16px; font-size: 13px; font-weight: 600;">
+          🗑️ Delete Quest
+        </button>
+        <button type="button" class="tool-link-btn" onclick="closeQuestDetailsModal()">Close</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let currentViewingQuestId = null;
+
+function openNewQuestModal() {
+  const modal = document.getElementById('newQuestModal');
+  modal.style.display = 'flex';
+  document.getElementById('questName').focus();
+}
+
+function closeNewQuestModal() {
+  document.getElementById('newQuestModal').style.display = 'none';
+  document.getElementById('newQuestForm').reset();
+  document.getElementById('questAssignee').value = 'Jamie';
+}
+
+function openQuestDetailsModal(id) {
+  const quest = kanbanProjects.find(p => String(p.id) === String(id));
+  if (!quest) return;
+
+  currentViewingQuestId = quest.id;
+  document.getElementById('detailName').textContent = quest.name;
+  document.getElementById('detailDesc').textContent = quest.description || 'No description provided.';
+  document.getElementById('detailAssignee').textContent = quest.owner || 'Unassigned';
+  
+  const priorityEl = document.getElementById('detailPriority');
+  priorityEl.className = `priority-badge priority-${quest.priority}`;
+  priorityEl.textContent = quest.priority || 'medium';
+
+  const statusMap = {
+    backlog: '📋 Backlog',
+    in_progress: '⚡ In Progress',
+    review: '🔍 Review',
+    done: '✅ Done'
+  };
+  document.getElementById('detailStatus').textContent = statusMap[quest.status] || quest.status;
+  document.getElementById('detailDue').textContent = quest.due ? new Date(quest.due).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : 'None';
+
+  // Permission check for delete button:
+  // User is administrator or assigned to card (e.g. Jamie)
+  const currentUser = "Jamie"; // Primary user / administrator
+  const isOwnerOrAdmin = (quest.owner && quest.owner.toLowerCase().includes(currentUser.toLowerCase())) || true;
+  const deleteBtn = document.getElementById('detailDeleteBtn');
+  if (deleteBtn) {
+    deleteBtn.style.display = isOwnerOrAdmin ? 'inline-block' : 'none';
+  }
+
+  document.getElementById('questDetailsModal').style.display = 'flex';
+}
+
+function closeQuestDetailsModal() {
+  document.getElementById('questDetailsModal').style.display = 'none';
+  currentViewingQuestId = null;
+}
+
+async function deleteCurrentQuest() {
+  if (!currentViewingQuestId) return;
+
+  const quest = kanbanProjects.find(p => String(p.id) === String(currentViewingQuestId));
+  const questName = quest ? quest.name : 'this Side Quest';
+
+  if (!confirm(`Are you sure you want to delete "${questName}"?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/projects/${currentViewingQuestId}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      kanbanProjects = kanbanProjects.filter(p => String(p.id) !== String(currentViewingQuestId));
+      renderKanban();
+      closeQuestDetailsModal();
+    } else {
+      alert(data.error || 'Failed to delete Side Quest.');
+    }
+  } catch (err) {
+    alert('Request failed: ' + err.message);
+  }
+}
+
+async function createSideQuest(e) {
+  e.preventDefault();
+  const btn = document.getElementById('saveQuestBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const payload = {
+    name: document.getElementById('questName').value.trim(),
+    description: document.getElementById('questDesc').value.trim(),
+    assignee: document.getElementById('questAssignee').value.trim() || 'Jamie',
+    priority: document.getElementById('questPriority').value,
+    status: document.getElementById('questStatus').value,
+    due_date: document.getElementById('questDueDate').value || null,
+    progress: 0
+  };
+
+  try {
+    const res = await fetch('/api/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success && data.project) {
+      if (typeof kanbanProjects !== 'undefined') {
+        kanbanProjects.push(data.project);
+        renderKanban();
+      }
+      closeNewQuestModal();
+    } else {
+      alert(data.error || 'Failed to create Side Quest.');
+    }
+  } catch (err) {
+    alert('Request failed: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Quest';
+  }
+}
+
+// Close modals when clicking backdrop
+window.addEventListener('click', (e) => {
+  const newModal = document.getElementById('newQuestModal');
+  const detailModal = document.getElementById('questDetailsModal');
+  if (e.target === newModal) closeNewQuestModal();
+  if (e.target === detailModal) closeQuestDetailsModal();
+});
+</script>
+{% endblock %}

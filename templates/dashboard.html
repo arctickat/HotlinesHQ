@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Greeting -->
+<div class="greeting-row">
+  <div>
+    <h2 class="greeting-text">Good morning! <!--Jamie--> 👋</h2>
+    <p class="greeting-date">{{ today }}</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TOP TOOL BUTTONS
+════════════════════════════════════════════ -->
+<div class="top-tools-bar" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px;">
+  <a href="http://10.240.0.26:3000/index.html" target="_blank" class="top-tool-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
+    <span>🛠️</span>
+    <span>Tyler's Support Tools</span>
+    <span style="font-size: 0.8em; opacity: 0.7;">↗</span>
+  </a>
+
+  <a href="https://kev.hotlinesng.com/" target="_blank" class="top-tool-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
+    <span>⚡</span>
+    <span>Kev</span>
+    <span style="font-size: 0.8em; opacity: 0.7;">↗</span>
+  </a>
+
+  <a href="https://receivers.hotlinesng.com/" target="_blank" class="top-tool-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
+    <span>📥</span>
+    <span>Receiver Uploads</span>
+    <span style="font-size: 0.8em; opacity: 0.7;">↗</span>
+  </a>
+
+  <a href="https://tb.partshotlines.com/?filter=usermgmt" target="_blank" class="top-tool-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
+    <span>🧰</span>
+    <span>Toolbox</span>
+    <span style="font-size: 0.8em; opacity: 0.7;">↗</span>
+  </a>
+
+  <a href="http://10.240.0.26:4000/" target="_blank" class="top-tool-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
+    <span>📊</span>
+    <span>Down List and Other SQL Queries</span>
+    <span style="font-size: 0.8em; opacity: 0.7;">↗</span>
+  </a>
+    <a href="https://sites.google.com/hotlinesinc.com/companyportal" target="_blank" class="top-tool-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
+    <span>🌐</span>
+    <span>Company Portal</span>
+    <span style="font-size: 0.8em; opacity: 0.7;">↗</span>
+  </a>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     THREE-COLUMN LAYOUT
+     Col 1: Pricing Tool
+     Col 2: AutoValueAI
+     Col 3: AutoInventoryAI
+════════════════════════════════════════════ -->
+<div class="three-col-grid">
+
+  <!-- ── Column 1: Pricing Tool ── -->
+  <div class="col-panel">
+    <div class="col-panel-header pricing-header" style="justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="col-panel-icon">🏷️</span>
+        <h2 class="col-panel-title">Pricing Tool</h2>
+      </div>
+      <a href="https://repricing.recyclers-services.com" target="_blank" class="tool-link-btn" style="padding: 4px 10px; font-size: 12px;" title="Open external portal">Portal ↗</a>
+    </div>
+    <div class="col-panel-body" style="display: flex; flex-direction: column; gap: 12px; padding: 20px;">
+      
+      <!-- Helpful SQL Queries Button -->
+      <button onclick="togglePtQueriesFrame()" class="tool-action-card" id="btn-pt-queries" style="width: 100%; border: 1px solid var(--border); cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--surface-2); border-radius: var(--radius); color: var(--text); transition: all 0.2s ease;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 1.25rem;">💾</span>
+          <div>
+            <div style="font-weight: 700; font-size: 14px; color: var(--text);">Helpful SQL Queries</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Common PostgreSQL snippets & queries</div>
+          </div>
+        </div>
+        <span id="pt-queries-toggle-icon" style="font-size: 14px; color: var(--accent); font-weight: bold;">▼</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- ── Column 2: AutoValueAI ── -->
+  <div class="col-panel">
+    <div class="col-panel-header autovalue-header" style="justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="col-panel-icon">🤖</span>
+        <h2 class="col-panel-title">AutoValueAI</h2>
+      </div>
+      <a href="https://autovalue.recyclersai.com" target="_blank" class="tool-link-btn" style="padding: 4px 10px; font-size: 12px;" title="Open external portal">Portal ↗</a>
+    </div>
+    <div class="col-panel-body" style="display: flex; flex-direction: column; gap: 12px; padding: 20px;">
+      <!-- Column content / buttons to be added -->
+    </div>
+  </div>
+
+  <!-- ── Column 3: AutoInventoryAI ── -->
+  <div class="col-panel">
+    <div class="col-panel-header autoinventory-header" style="justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="col-panel-icon">📦</span>
+        <h2 class="col-panel-title">AutoInventoryAI</h2>
+      </div>
+      <a href="https://inventory.recyclersai.com" target="_blank" class="tool-link-btn" style="padding: 4px 10px; font-size: 12px;" title="Open external portal">Portal ↗</a>
+    </div>
+    <div class="col-panel-body" style="display: flex; flex-direction: column; gap: 12px; padding: 20px;">
+      <!-- Column content / buttons to be added -->
+    </div>
+  </div>
+
+</div><!-- /.three-col-grid -->
+
+<!-- ═══════════════════════════════════════════
+     HELPFUL SQL QUERIES FRAME (BELOW COLUMNS)
+════════════════════════════════════════════ -->
+<div id="ptQueriesFrameContainer" style="display: none; margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden;">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--surface-2); border-bottom: 1px solid var(--border);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 1.2rem;">💾</span>
+      <h3 style="margin: 0; font-size: 1.05rem; color: var(--text);">Helpful SQL Queries Viewer</h3>
+      <span class="db-badge">PT_Queries.html</span>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="/pt-queries" target="_blank" class="tool-link-btn" style="font-size: 12px; padding: 4px 10px;">Open in New Tab ↗</a>
+      <button onclick="togglePtQueriesFrame()" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
+    </div>
+  </div>
+  <iframe id="ptQueriesIframe" src="/pt-queries" style="width: 100%; height: 500px; border: none; display: block; background: var(--surface);"></iframe>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     IMPORTANT INFORMATION BOARD
+════════════════════════════════════════════ -->
+<div class="info-board-card" style="margin-top: 28px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden;">
+  <div class="info-board-header" style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 1.25rem;">📢</span>
+      <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text);">Important Information</h3>
+      <span class="badge-status badge-info" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Team Announcements</span>
+    </div>
+    <span style="font-size: 0.8rem; color: var(--text-muted);">Updated: Today</span>
+  </div>
+
+  <div class="info-board-body" style="padding: 20px; color: var(--text); line-height: 1.6;">
+    <div style="background: var(--surface-2); border: 1px dashed var(--border); border-radius: var(--radius); padding: 16px 20px;">
+      <p style="margin: 0; color: var(--text-muted); font-style: italic;">
+	    <marquee> &#127878; Welcome to the team Jordan! </marquee>
+		<!--<p><strong>12/8/2026 - Tradelink signups - Bank Information Requirement (Strict):</strong> Credentials must not be sent until bank information is on file. Per our dealership contract, if a recycler does not pay, we will collect funds via ACH from their bank account. Because of this, there are no exceptions to this rule: no bank info means no credentials.</p>-->
+		<p> <strong>11/25/2026</strong> - Dev moved all Checkmate and Powerlink receivers to the cloud! 🥳 🥳 🥳</p>
+	  <p><strong>11/24/2026 - <font color="red">!!</strong></font>The Secret page and Base64 pages don't work in the built in iFrame for now.  Just click the button called 'Open External' in the upper right </p> 
+       
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePtQueriesFrame() {
+  const container = document.getElementById('ptQueriesFrameContainer');
+  const icon = document.getElementById('pt-queries-toggle-icon');
+  const isVisible = container.style.display !== 'none';
+
+  if (isVisible) {
+    container.style.display = 'none';
+    if (icon) icon.textContent = '▼';
+  } else {
+    container.style.display = 'block';
+    if (icon) icon.textContent = '▲';
+    // Smooth scroll down to frame
+    container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+</script>
+{% endblock %}

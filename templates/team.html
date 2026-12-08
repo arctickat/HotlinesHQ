@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block page_title %}Team Directory{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="card filter-bar">
+  <input
+    type="text"
+    id="teamSearch"
+    class="filter-input"
+    placeholder="🔍  Search by name or role…"
+    aria-label="Search team members"
+  />
+  <select id="deptFilter" class="filter-select" aria-label="Filter by department">
+    <option value="">All Departments</option>
+    <option value="Engineering">Engineering</option>
+    <option value="Design">Design</option>
+    <option value="Product">Product</option>
+    <option value="Operations">Operations</option>
+    <option value="Support">Support</option>
+  </select>
+  <select id="statusFilter" class="filter-select" aria-label="Filter by status">
+    <option value="">All Statuses</option>
+    <option value="online">Online</option>
+    <option value="away">Away</option>
+    <option value="offline">Offline</option>
+  </select>
+  <span class="filter-count" id="filterCount"></span>
+</div>
+
+<!-- Team Grid -->
+<div class="team-grid" id="teamGrid">
+  <!-- Populated by app.js via /api/team -->
+  <div class="team-card skeleton team-card-skeleton"></div>
+  <div class="team-card skeleton team-card-skeleton"></div>
+  <div class="team-card skeleton team-card-skeleton"></div>
+  <div class="team-card skeleton team-card-skeleton"></div>
+  <div class="team-card skeleton team-card-skeleton"></div>
+  <div class="team-card skeleton team-card-skeleton"></div>
+</div>
+
+<div class="no-results hidden" id="noResults">
+  <span>😕</span>
+  <p>No team members match your filters.</p>
+</div>
+
+<!-- Edit Team Member Modal -->
+<div class="modal-overlay hidden" id="editMemberModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">✏️ Edit Team Member</h3>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <form id="editMemberForm" onsubmit="saveTeamMember(event)">
+      <input type="hidden" id="editUserId" />
+      <div class="form-group">
+        <label for="editName">Full Name</label>
+        <input type="text" id="editName" class="filter-input" required />
+      </div>
+      <div class="form-group">
+        <label for="editRole">Role / Title</label>
+        <input type="text" id="editRole" class="filter-input" required />
+      </div>
+      <div class="form-group">
+        <label for="editDept">Department</label>
+        <select id="editDept" class="filter-select" style="width: 100%;">
+          <option value="Engineering">Engineering</option>
+          <option value="Design">Design</option>
+          <option value="Product">Product</option>
+          <option value="Operations">Operations</option>
+          <option value="Support">Support</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editEmail">Email Address</label>
+        <input type="email" id="editEmail" class="filter-input" required />
+      </div>
+      <div class="form-group">
+        <label for="editStatus">Status</label>
+        <select id="editStatus" class="filter-select" style="width: 100%;">
+          <option value="online">Online</option>
+          <option value="away">Away</option>
+          <option value="offline">Offline</option>
+        </select>
+      </div>
+      <div class="modal-actions" style="justify-content: space-between;">
+        <button type="button" class="btn-danger" onclick="deleteTeamMember()" style="padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;">🗑️ Remove Member</button>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-ghost" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save Changes</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RES/RAIS Support — {% block title %}Dashboard{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script>
+    // Apply saved theme before paint to avoid flash
+    (function () {
+      const saved = localStorage.getItem("nexus-theme") || "light";
+      document.documentElement.setAttribute("data-theme", saved);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ======================== SIDEBAR ======================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="brand">⚡ RES/RAIS Support</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="/" class="nav-item" data-path="/">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <div class="nav-group" id="alertsNavGroup">
+        <button type="button" class="nav-item nav-group-toggle" id="alertsNavToggle" aria-expanded="false" aria-controls="alertsSubmenu">
+          <span class="nav-icon">🔔</span>
+          <span class="nav-label">Alerts</span>
+          <span class="badge" id="navAlertBadge">!</span>
+          <span class="nav-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="nav-submenu" id="alertsSubmenu">
+          <a href="/alerts/pricing-tool" class="nav-subitem" data-path="/alerts/pricing-tool" data-aliases="/alerts">
+            <span class="nav-subicon">🏷️</span>
+            <span class="nav-label">Pricing Tool Alerts</span>
+          </a>
+          <a href="/alerts/autoinventoryai" class="nav-subitem" data-path="/alerts/autoinventoryai">
+            <span class="nav-subicon">📦</span>
+            <span class="nav-label">AutoInventoryAI Alerts</span>
+          </a>
+          <a href="/alerts/autovalueai" class="nav-subitem" data-path="/alerts/autovalueai">
+            <span class="nav-subicon">🤖</span>
+            <span class="nav-label">AutoValueAI Alerts</span>
+          </a>
+        </div>
+      </div>
+      <a href="/pricing-tool-sql-tools" class="nav-item" data-path="/pricing-tool-sql-tools">
+        <span class="nav-icon">🛠️</span>
+        <span class="nav-label">Pricing Tool SQL Tools</span>
+      </a>	  
+      <a href="/projects" class="nav-item" data-path="/projects">
+        <span class="nav-icon">⚔️</span>
+        <span class="nav-label">Side Quests</span>
+      </a>
+      <a href="/team" class="nav-item" data-path="/team">
+        <span class="nav-icon">👥</span>
+        <span class="nav-label">Team</span>
+      </a>	
+<!--Settings Page isn't configured yet	  
+      <a href="#" class="nav-item" data-path="/settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Settings</span>
+      </a>
+-->
+      <a href="/secret" class="nav-item" data-path="/secret">
+        <span class="nav-icon">🔐</span>
+        <span class="nav-label">Send a Secret</span>
+      </a>
+      <a href="/base64-generator" class="nav-item" data-path="/base64-generator">
+        <span class="nav-icon">&#128273;</span>
+        <span class="nav-label">Base64 Key</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+     <!-- <div class="user-avatar" style="background:#3b82f6;">JD</div>
+      <div class="user-info">
+        <span class="user-name">Jamie</span>
+        <span class="user-role">Administrator</span>
+      </div>
+    </div>-->
+  </aside>
+
+  <!-- ======================== MAIN WRAPPER ======================== -->
+  <div class="main-wrapper">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">☰</button>
+        <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" placeholder="Search…" aria-label="Search" />
+        </div>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div><!-- /.main-wrapper -->
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

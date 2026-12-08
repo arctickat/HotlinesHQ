@@ -1,0 +1,701 @@
+{% extends "base.html" %}
+{% block title %}Support Tools{% endblock %}
+{% block page_title %}Support Tools{% endblock %}
+
+{% block content %}
+<div class="greeting-row">
+  <div>
+    <h2 class="greeting-text">Pricing Tool 🛠️</h2>
+    <p class="greeting-date">Quick access, reporting tools, and database query runners</p>
+  </div>
+</div>
+
+<div class="support-tools-accordion">
+
+  <!-- ── 1. Pricing Tool Card ── -->
+  <div class="tool-accordion-card expanded" id="card-pricing">
+    <div class="tool-card-main" style="cursor: default;">
+      <div class="support-tool-icon">🔧</div>
+      <div class="support-tool-info">
+        <div class="support-tool-name">SQL Tools</div>
+        <div class="support-tool-desc">Manage Pricing Tool settings and pricing rule configurations.</div>
+      </div>
+      <div class="tool-card-actions">
+        <a href="https://repricing.recyclers-services.com" target="_blank" class="tool-link-btn" title="Open external portal">Open Portal ↗</a>
+      </div>
+    </div>
+    <div class="tool-card-drawer" style="max-height: none; overflow: visible;">
+      <div class="drawer-inner" style="gap: 16px;">
+
+        <!-- ───────────────────────────────────────────── -->
+        <!-- Sub-Tool 1: Part Types Remaining (Collapsible) -->
+        <!-- ───────────────────────────────────────────── -->
+        <div class="sub-tool-box collapsed" id="subtool-part-types">
+          <div class="sub-tool-header" onclick="toggleSubTool('subtool-part-types')">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="sub-toggle-icon">▶</span>
+              <h4 style="margin: 0; font-size: 15px;">Part Types Remaining</h4>
+              <span class="db-badge">PostgreSQL</span>
+            </div>
+            <span class="sub-toggle-text">Expand ▼</span>
+          </div>
+
+          <div class="sub-tool-content">
+            <p class="drawer-desc" style="margin-top: 8px;">Analyze part types in inventory vs. activated part types for a specific account alias:</p>
+			<p>
+
+            <!-- Input Query Box -->
+            <div class="query-input-bar" style="margin-top: 10px;">
+              <label for="pricing-alias-input" class="input-label"><strong>Enter Yard Alias:</strong></label>
+              <div class="input-group">
+                <input 
+                  type="text" 
+                  id="pricing-alias-input" 
+                  class="search-input" 
+                  placeholder="e.g. CN70" 
+                  onkeydown="if(event.key === 'Enter') runPartTypesRemaining();"
+                />
+                <button class="expand-btn" onclick="runPartTypesRemaining()">Run Query ⚡</button>
+              </div>
+            </div>
+
+            <!-- Output Container -->
+            <div class="report-output-wrap" id="results-pricing">
+              <div class="report-placeholder">Enter an alias above and click <strong>Run Query</strong> to see the summary and unactivated part types. 
+			  <br>
+			  *Note: You must enter the Alias in all caps. 
+			  </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ───────────────────────────────────────────── -->
+        <!-- Sub-Tool 2: Mass Change Settings (Collapsible) -->
+        <!-- ───────────────────────────────────────────── -->
+        <div class="sub-tool-box collapsed" id="subtool-mass-change">
+          <div class="sub-tool-header" onclick="toggleSubTool('subtool-mass-change')">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="sub-toggle-icon">▶</span>
+              <h4 style="margin: 0; font-size: 15px;">Mass Change Settings</h4>
+              <span class="db-badge" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border-color: rgba(239, 68, 68, 0.25);">Write / Update</span>
+            </div>
+            <span class="sub-toggle-text">Expand ▼</span>
+          </div>
+
+          <div class="sub-tool-content">
+            <p class="drawer-desc" style="margin-top: 8px;">Select an update rule, preview affected rows, and apply mass configuration changes across all active part types:</p>
+
+            <div class="query-input-bar" style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px;">
+              <!-- Line 1: Alias & Setting Dropdown -->
+              <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+                <div>
+                  <label for="mass-alias-input" class="input-label"><strong>Alias:</strong></label>
+                  <input 
+                    type="text" 
+                    id="mass-alias-input" 
+                    class="filter-input" 
+                    style="width: 100%; margin-top: 4px;" 
+                    placeholder="e.g. MA220" 
+                  />
+                </div>
+
+                <div>
+                  <label for="mass-setting-select" class="input-label"><strong>Setting to Change:</strong></label>
+                  <select id="mass-setting-select" class="filter-select" style="width: 100%; margin-top: 4px;" onchange="handleSettingChange()">
+                    <option value="markup_discount_zero">Mass Update High Volume Markup & Low Volume Discounts</option>
+                    <option value="deviation_percentage">Mass Update Price Deviation Percentage Limits</option>
+                    <option value="small_parts_only">Update Small Parts Only (Age Adjustments: 6m=3, 12m=6, 18m=9, 2y=12)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Line 2: Editable setting fields moved down one line -->
+              <div style="display: flex; gap: 16px; align-items: center; background: var(--surface-2); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                <!-- Markup limit input -->
+                <div id="markup-input-wrapper" style="display: flex; align-items: center; gap: 8px;">
+                  <label for="mass-markup-input" class="input-label" style="white-space: nowrap;"><strong>Markup Limit:</strong></label>
+                  <input 
+                    type="number" 
+                    id="mass-markup-input" 
+                    class="filter-input" 
+                    style="width: 90px;" 
+                    value="0" 
+                    step="1" 
+                  />
+                </div>
+
+                <!-- Discount limit input -->
+                <div id="discount-input-wrapper" style="display: flex; align-items: center; gap: 8px;">
+                  <label for="mass-discount-input" class="input-label" style="white-space: nowrap;"><strong>Discount Limit:</strong></label>
+                  <input 
+                    type="number" 
+                    id="mass-discount-input" 
+                    class="filter-input" 
+                    style="width: 90px;" 
+                    value="0" 
+                    step="1" 
+                  />
+                </div>
+
+                <!-- Percentage limit input -->
+                <div id="percent-input-wrapper" style="display: none; align-items: center; gap: 8px;">
+                  <label for="mass-percent-input" class="input-label" style="white-space: nowrap;"><strong>Limit %:</strong></label>
+                  <input 
+                    type="number" 
+                    id="mass-percent-input" 
+                    class="filter-input" 
+                    style="width: 90px;" 
+                    value="3" 
+                    step="0.5" 
+                    min="0" 
+                  />
+                </div>
+
+                <!-- Small Parts Age Adjustment inputs -->
+                <div id="smallparts-input-wrapper" style="display: none; align-items: center; gap: 14px; flex-wrap: wrap;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="small-6mo-input" class="input-label" style="white-space: nowrap;"><strong>6 Mo:</strong></label>
+                    <input type="number" id="small-6mo-input" class="filter-input" style="width: 75px;" value="3" step="1" />
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="small-12mo-input" class="input-label" style="white-space: nowrap;"><strong>12 Mo:</strong></label>
+                    <input type="number" id="small-12mo-input" class="filter-input" style="width: 75px;" value="6" step="1" />
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="small-18mo-input" class="input-label" style="white-space: nowrap;"><strong>18 Mo:</strong></label>
+                    <input type="number" id="small-18mo-input" class="filter-input" style="width: 75px;" value="9" step="1" />
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="small-2yr-input" class="input-label" style="white-space: nowrap;"><strong>2 Yr:</strong></label>
+                    <input type="number" id="small-2yr-input" class="filter-input" style="width: 75px;" value="12" step="1" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div style="display: flex; gap: 10px; align-items: center; margin-top: 2px;">
+                <button class="expand-btn" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);" onclick="previewMassChange()">
+                  🔍 1. Preview Rows
+                </button>
+                <button class="btn-danger" id="mass-apply-btn" style="padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 700;" onclick="applyMassChange()">
+                  ⚡ 2. Apply Change
+                </button>
+                <span id="mass-preview-badge" style="font-size: 12px; color: var(--text-muted); margin-left: 6px;"></span>
+              </div>
+            </div>
+
+            <!-- Output Container for Mass Change -->
+            <div class="report-output-wrap" id="results-mass-change" style="margin-top: 12px;">
+              <div class="report-placeholder">Select your parameters and click <strong>1. Preview Rows</strong> to inspect the affected rows before applying changes.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 2. AutoValueAI Card ── -->
+<!--  <div class="tool-accordion-card" id="card-autovalue">
+    <div class="tool-card-main">
+      <div class="support-tool-icon">🤖</div>
+      <div class="support-tool-info">
+        <div class="support-tool-name">AutoValueAI</div>
+        <div class="support-tool-desc">AI-powered vehicle valuations, model confidence scores, and review pipeline.</div>
+      </div>
+      <div class="tool-card-actions">
+        <a href="https://autovalue.recyclersai.com" target="_blank" class="tool-link-btn" title="Open external portal">Open Portal ↗</a>
+        <button class="expand-btn" onclick="toggleCard('card-autovalue')">Expand ▼</button>
+      </div>
+    </div>
+    <div class="tool-card-drawer">
+      <div class="drawer-inner">
+        <div class="drawer-header">
+          <h4>Database Reports (PostgreSQL)</h4>
+          <span class="db-badge">Connected: PG_DATABASE</span>
+        </div>
+        <p class="drawer-desc">Query valuation logs and accuracy scores:</p>
+        
+        <div class="report-buttons">
+          <button class="report-run-btn" onclick="runReport('autovalue_recent', 'results-autovalue')">
+            ▶ Recent Valuations Log
+          </button>
+          <button class="report-run-btn" onclick="runReport('autovalue_low_confidence', 'results-autovalue')">
+            ▶ Low Confidence (&lt; 70%) Review
+          </button>
+        </div>
+
+        <div class="report-output-wrap" id="results-autovalue">
+          <div class="report-placeholder">Click a report button above to execute database query.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+-->
+  <!-- ── 3. AutoInventoryAI Card ── -->
+<!--  <div class="tool-accordion-card" id="card-autoinventory">
+    <div class="tool-card-main">
+      <div class="support-tool-icon">📦</div>
+      <div class="support-tool-info">
+        <div class="support-tool-name">AutoInventoryAI</div>
+        <div class="support-tool-desc">Lot inventory tracking, aging vehicles, turnover metrics, and restock forecasts.</div>
+      </div>
+      <div class="tool-card-actions">
+        <a href="https://inventory.recyclersai.com" target="_blank" class="tool-link-btn" title="Open external portal">Open Portal ↗</a>
+        <button class="expand-btn" onclick="toggleCard('card-autoinventory')">Expand ▼</button>
+      </div>
+    </div>
+    <div class="tool-card-drawer">
+      <div class="drawer-inner">
+        <div class="drawer-header">
+          <h4>Database Reports (PostgreSQL)</h4>
+          <span class="db-badge">Connected: PG_DATABASE</span>
+        </div>
+        <p class="drawer-desc">Query inventory counts, aging stock, and lot turnover:</p>
+        
+        <div class="report-buttons">
+          <button class="report-run-btn" onclick="runReport('inventory_summary', 'results-autoinventory')">
+            ▶ Stock Breakdown by Lot & Category
+          </button>
+          <button class="report-run-btn" onclick="runReport('inventory_aging', 'results-autoinventory')">
+            ▶ Aging Vehicles (&gt; 60 Days on Lot)
+          </button>
+        </div>
+
+        <div class="report-output-wrap" id="results-autoinventory">
+          <div class="report-placeholder">Click a report button above to execute database query.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+-->
+</div>
+
+<script>
+function toggleCard(cardId) {
+  const card = document.getElementById(cardId);
+  const btn = card.querySelector('.expand-btn');
+  const isOpen = card.classList.contains('expanded');
+  
+  if (isOpen) {
+    card.classList.remove('expanded');
+    btn.textContent = 'Expand ▼';
+  } else {
+    card.classList.add('expanded');
+    btn.textContent = 'Collapse ▲';
+  }
+}
+
+function toggleSubTool(subToolId) {
+  const subtool = document.getElementById(subToolId);
+  if (!subtool) return;
+  const isCollapsed = subtool.classList.contains('collapsed');
+  const icon = subtool.querySelector('.sub-toggle-icon');
+  const text = subtool.querySelector('.sub-toggle-text');
+
+  if (isCollapsed) {
+    subtool.classList.remove('collapsed');
+    if (icon) icon.textContent = '▼';
+    if (text) text.textContent = 'Collapse ▲';
+  } else {
+    subtool.classList.add('collapsed');
+    if (icon) icon.textContent = '▶';
+    if (text) text.textContent = 'Expand ▼';
+  }
+}
+
+
+async function runPartTypesRemaining() {
+  const aliasInput = document.getElementById('pricing-alias-input');
+  const alias = aliasInput.value.trim();
+  const container = document.getElementById('results-pricing');
+
+  if (!alias) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Alias Required</div>
+        <div class="error-msg">Please enter an account alias in the box above.</div>
+      </div>
+    `;
+    aliasInput.focus();
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="report-loading">
+      <span class="spinner">⏳</span> Querying PostgreSQL for alias <strong>${alias}</strong>...
+    </div>
+  `;
+
+  try {
+    const res = await fetch('/api/pricing/part-types-remaining', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias: alias })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error">
+          <div class="error-title">⚠️ Query Execution Failed</div>
+          <div class="error-msg">${data.error}</div>
+          <div class="error-hint">Verify database connectivity and table schemas in PostgreSQL.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const s = data.summary;
+    const items = data.items || [];
+
+    // Build the Summary Cards div
+    const summaryHtml = `
+      <div class="part-types-summary" id="Summary">
+        <div class="summary-section-title">📊 Summary for Alias: <code>${data.alias}</code></div>
+        <div class="summary-cards-row">
+          <div class="sum-card active-card">
+            <span class="sum-label">Active Part Types</span>
+            <span class="sum-val">${s.active_part_types ?? 0}</span>
+          </div>
+          <div class="sum-card inv-card">
+            <span class="sum-label">Inventoried Part Types</span>
+            <span class="sum-val">${s.inventoried_part_types ?? 0}</span>
+          </div>
+          <div class="sum-card remaining-card">
+            <span class="sum-label">Inventoried But Not Active</span>
+            <span class="sum-val">${s.inventoried_not_active ?? 0}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Build the 'Part Types Inventoried But Not Active' div
+    let detailsHtml = '';
+    if (items.length > 0) {
+      const rows = items.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${item.part_type}</strong></td>
+          <td>${item.part_type_name || '<span class="text-muted">—</span>'}</td>
+          <td><span class="badge-status badge-info">${item.part_count ?? 0} in stock</span></td>
+        </tr>
+      `).join('');
+
+      detailsHtml = `
+        <div class="part-types-detail-section" id="Part Types Inventoried But Not Active">
+          <div class="summary-section-title">📦 Part Types Inventoried But Not Active (${items.length})</div>
+          <div class="table-wrap report-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">#</th>
+                  <th>Part Type Code</th>
+                  <th>Part Type Name</th>
+                  <th>Inventory Count</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else {
+      detailsHtml = `
+        <div class="part-types-detail-section" id="Part Types Inventoried But Not Active">
+          <div class="summary-section-title">📦 Part Types Inventoried But Not Active</div>
+          <div class="report-info" style="margin-top: 8px;">
+            🎉 All inventoried part types are already activated for this alias!
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = summaryHtml + detailsHtml;
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Request Failed</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+// ─────────────────────────────────────────────
+// Mass Change Settings Logic
+// ─────────────────────────────────────────────
+function handleSettingChange() {
+  const setting = document.getElementById('mass-setting-select').value;
+  const percentWrapper = document.getElementById('percent-input-wrapper');
+  const markupWrapper = document.getElementById('markup-input-wrapper');
+  const discountWrapper = document.getElementById('discount-input-wrapper');
+  const smallpartsWrapper = document.getElementById('smallparts-input-wrapper');
+
+  if (setting === 'deviation_percentage') {
+    percentWrapper.style.display = 'block';
+    markupWrapper.style.display = 'none';
+    discountWrapper.style.display = 'none';
+    smallpartsWrapper.style.display = 'none';
+  } else if (setting === 'small_parts_only') {
+    percentWrapper.style.display = 'none';
+    markupWrapper.style.display = 'none';
+    discountWrapper.style.display = 'none';
+    smallpartsWrapper.style.display = 'flex';
+  } else {
+    percentWrapper.style.display = 'none';
+    markupWrapper.style.display = 'block';
+    discountWrapper.style.display = 'block';
+    smallpartsWrapper.style.display = 'none';
+  }
+}
+
+let lastPreviewAlias = null;
+let lastPreviewSetting = null;
+
+async function previewMassChange() {
+  const alias = document.getElementById('mass-alias-input').value.trim();
+  const setting = document.getElementById('mass-setting-select').value;
+  const container = document.getElementById('results-mass-change');
+  const badge = document.getElementById('mass-preview-badge');
+
+  if (!alias) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Alias Required</div>
+        <div class="error-msg">Please enter an account alias to preview.</div>
+      </div>
+    `;
+    document.getElementById('mass-alias-input').focus();
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="report-loading">
+      <span class="spinner">⏳</span> Fetching preview rows for alias <strong>${alias}</strong>...
+    </div>
+  `;
+  badge.textContent = '';
+
+  try {
+    const res = await fetch('/api/pricing/mass-change-settings/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias: alias, setting: setting })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error">
+          <div class="error-title">⚠️ Preview Failed</div>
+          <div class="error-msg">${data.error}</div>
+        </div>
+      `;
+      return;
+    }
+
+    lastPreviewAlias = alias;
+    lastPreviewSetting = setting;
+    badge.textContent = `✓ Previewed ${data.row_count} row(s)`;
+
+    if (data.row_count === 0) {
+      container.innerHTML = `
+        <div class="report-info">No active rows found for alias <code>${alias}</code>.</div>
+      `;
+      return;
+    }
+
+    const headersHtml = data.columns.map(col => `<th>${col}</th>`).join('');
+    const rowsHtml = data.rows.map(row => {
+      const cells = data.columns.map(col => {
+        let val = row[col];
+        if (val === null || val === undefined) val = '<span class="text-muted">NULL</span>';
+        return `<td>${val}</td>`;
+      }).join('');
+      return `<tr>${cells}</tr>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="report-meta">
+        <strong>Rows that will be affected by update:</strong> ${data.row_count} row(s) for alias <code>${data.alias}</code>
+      </div>
+      <div class="table-wrap report-table-wrap">
+        <table class="data-table">
+          <thead><tr>${headersHtml}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Request Failed</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+async function applyMassChange() {
+  const alias = document.getElementById('mass-alias-input').value.trim();
+  const setting = document.getElementById('mass-setting-select').value;
+  const settingText = document.getElementById('mass-setting-select').selectedOptions[0].text;
+  const percentLimit = document.getElementById('mass-percent-input').value;
+  const markupLimit = document.getElementById('mass-markup-input').value;
+  const discountLimit = document.getElementById('mass-discount-input').value;
+  const container = document.getElementById('results-mass-change');
+
+  if (!alias) {
+    alert("Please enter an alias before applying.");
+    document.getElementById('mass-alias-input').focus();
+    return;
+  }
+
+  let detailsText = '';
+  if (setting === 'deviation_percentage') {
+    detailsText = `Percentage Limit: ${percentLimit}%\n`;
+  } else if (setting === 'small_parts_only') {
+    const adj6 = document.getElementById('small-6mo-input').value;
+    const adj12 = document.getElementById('small-12mo-input').value;
+    const adj18 = document.getElementById('small-18mo-input').value;
+    const adj2yr = document.getElementById('small-2yr-input').value;
+    detailsText = `Small Parts Age Adjustments (U, W, S, Y):\n  • 6 Mo: ${adj6}\n  • 12 Mo: ${adj12}\n  • 18 Mo: ${adj18}\n  • 2 Yr: ${adj2yr}\n`;
+  } else {
+    detailsText = `Markup Limit: ${markupLimit}\nDiscount Limit: ${discountLimit}\n`;
+  }
+
+  // Confirmation prompt
+  const confirmMsg = `⚠️ ARE YOU SURE?\n\nYou are about to apply a database update to ALL active rows for alias '${alias}':\n\nSetting: ${settingText}\n${detailsText}\nThis action directly modifies PostgreSQL records. Continue?`;
+  
+  if (!confirm(confirmMsg)) {
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="report-loading">
+      <span class="spinner">⏳</span> Applying mass update in PostgreSQL...
+    </div>
+  `;
+
+  try {
+    const res = await fetch('/api/pricing/mass-change-settings/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        alias: alias,
+        setting: setting,
+        percent_limit: percentLimit,
+        markup_limit: markupLimit,
+        discount_limit: discountLimit,
+        adj_6mo: document.getElementById('small-6mo-input').value,
+        adj_12mo: document.getElementById('small-12mo-input').value,
+        adj_18mo: document.getElementById('small-18mo-input').value,
+        adj_2years: document.getElementById('small-2yr-input').value
+      })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error">
+          <div class="error-title">⚠️ Update Failed</div>
+          <div class="error-msg">${data.error}</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="report-info" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); padding: 16px; border-radius: var(--radius);">
+        <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">✅ Update Applied Successfully!</div>
+        <div>${data.message}</div>
+        <div style="margin-top: 10px;">
+          <button class="expand-btn" style="background: var(--surface); color: var(--text); border: 1px solid var(--border);" onclick="previewMassChange()">
+            Re-run Preview to Verify Updated Values
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('mass-preview-badge').textContent = `✓ ${data.rows_updated} updated`;
+
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Request Failed</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+
+
+async function runReport(reportKey, targetElementId) {
+  const container = document.getElementById(targetElementId);
+  container.innerHTML = `
+    <div class="report-loading">
+      <span class="spinner">⏳</span> Executing database query...
+    </div>
+  `;
+
+  try {
+    const res = await fetch(`/api/run-report/${reportKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = `
+        <div class="report-error">
+          <div class="error-title">⚠️ Query Execution Failed</div>
+          <div class="error-msg">${data.error}</div>
+          <div class="error-hint">Tip: Check database credentials in <code>.env</code> file or table schemas.</div>
+        </div>
+      `;
+      return;
+    }
+
+    if (!data.rows || data.rows.length === 0) {
+      container.innerHTML = `
+        <div class="report-info">Query executed successfully, but returned 0 rows.</div>
+      `;
+      return;
+    }
+
+    // Generate table dynamically
+    const headersHtml = data.columns.map(col => `<th>${col}</th>`).join('');
+    const rowsHtml = data.rows.map(row => {
+      const cells = data.columns.map(col => {
+        let val = row[col];
+        if (val === null || val === undefined) val = '<span class="text-muted">NULL</span>';
+        return `<td>${val}</td>`;
+      }).join('');
+      return `<tr>${cells}</tr>`;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="report-meta">
+        <strong>${data.title}</strong> — Returned ${data.row_count} row(s)
+      </div>
+      <div class="table-wrap report-table-wrap">
+        <table class="data-table">
+          <thead><tr>${headersHtml}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  } catch (err) {
+    container.innerHTML = `
+      <div class="report-error">
+        <div class="error-title">⚠️ Request Failed</div>
+        <div class="error-msg">${err.message}</div>
+      </div>
+    `;
+  }
+}
+</script>
+{% endblock %}

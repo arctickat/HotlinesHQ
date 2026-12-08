@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Base64 Key Generator{% endblock %}
+{% block page_title %}Base64 Key Generator{% endblock %}
+
+{% block content %}
+<div class="secret-frame-container" style="height: calc(100vh - 130px); min-height: 700px;">
+  <div class="secret-frame-bar">
+    <div class="secret-bar-info">
+      <span class="status-dot"></span>
+      <strong>Base64 Key Generator</strong> — <code>http://10.240.0.26:3000/base64-generator.html</code>
+    </div>
+    <a href="http://10.240.0.26:3000/base64-generator.html" target="_blank" class="tool-link-btn" title="Open in new window">Open External ↗</a>
+  </div>
+  <iframe 
+    src="/base64-proxy" 
+    class="base64-iframe" 
+    title="Base64 Key Generator"
+    frameborder="0"
+    allow="clipboard-write; clipboard-read"
+    style="width: 100%; height: 100%; border: none; min-height: 620px;"
+  ></iframe>
+</div>
+{% endblock %}

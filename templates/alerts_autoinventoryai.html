@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}AutoInventoryAI Alerts{% endblock %}
+{% block page_title %}AutoInventoryAI Alerts{% endblock %}
+
+{% block content %}
+<div class="greeting-row" style="align-items: flex-start; margin-bottom: 16px;">
+  <div>
+    <h2 class="greeting-text">AutoInventoryAI Alerts 📦</h2>
+    <p class="greeting-date">Slow hourly IMS connectivity monitor for active AutoInventoryAI yards (2-strike rule)</p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <button class="expand-btn" style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);" onclick="loadAiaiConnectivity()">
+      🔄 Refresh View
+    </button>
+  </div>
+</div>
+
+<!-- Monitor Status Bar -->
+<div class="alert-status-bar" style="margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <span class="status-dot online" id="aiaiMonitorDot"></span>
+    <span id="aiaiMonitorLabel">Loading monitor status…</span>
+  </div>
+  <div id="aiaiCycleMeta" style="color: var(--text-muted); font-size: 13px;">
+    Hourly sequential sweep • 5s connect / 15s total • 2 tries (1s apart)
+  </div>
+</div>
+
+<!-- Configuration / Error Banner (shown only when needed) -->
+<div id="aiaiConfigWarning" class="report-error" style="display: none; margin-bottom: 18px;"></div>
+
+<!-- 4 Interactive Tile Cards -->
+<div class="alerts-tile-grid">
+  <div class="alert-tile-card tile-critical active-tile" id="aiai-tile-down" onclick="selectAiaiFilter('down', 'Yards Not Connected (2+ Consecutive Misses)')">
+    <div class="tile-header">
+      <span class="tile-icon">🚨</span>
+      <span class="tile-tag">DOWN</span>
+    </div>
+    <div class="tile-count" id="aiai-count-down">—</div>
+    <div class="tile-title">Not Connected</div>
+    <div class="tile-subtext">Failed 2+ consecutive hourly checks</div>
+    <div class="tile-action-hint">Click to inspect yards ▾</div>
+  </div>
+
+  <div class="alert-tile-card tile-warning" id="aiai-tile-watching" onclick="selectAiaiFilter('watching', 'Yards With 1st Miss (Monitoring)')">
+    <div class="tile-header">
+      <span class="tile-icon">⏱️</span>
+      <span class="tile-tag">1st Miss</span>
+    </div>
+    <div class="tile-count" id="aiai-count-watching">—</div>
+    <div class="tile-title">Single Miss (Watching)</div>
+    <div class="tile-subtext">Possible passing tunnel blip; not marked DOWN yet</div>
+    <div class="tile-action-hint">Click to inspect yards ▾</div>
+  </div>
+
+  <div class="alert-tile-card tile-success" id="aiai-tile-up" onclick="selectAiaiFilter('up', 'Connected Yards')">
+    <div class="tile-header">
+      <span class="tile-icon">✅</span>
+      <span class="tile-tag">UP</span>
+    </div>
+    <div class="tile-count" id="aiai-count-up">—</div>
+    <div class="tile-title">Connected</div>
+    <div class="tile-subtext">HTTP 200 with valid non-empty JSON &amp; no error</div>
+    <div class="tile-action-hint">Click to inspect yards ▾</div>
+  </div>
+
+  <div class="alert-tile-card tile-neutral" id="aiai-tile-all" onclick="selectAiaiFilter('all', 'All Monitored AutoInventoryAI Yards')">
+    <div class="tile-header">
+      <span class="tile-icon">🏪</span>
+      <span class="tile-tag">Total</span>
+    </div>
+    <div class="tile-count" id="aiai-count-all">—</div>
+    <div class="tile-title">Monitored Yards</div>
+    <div class="tile-subtext">Active AIAI yards (Pinnacle, Powerlink, Checkmate)</div>
+    <div class="tile-action-hint">Click to inspect all ▾</div>
+  </div>
+</div>
+
+<!-- Drilldown Panel -->
+<div class="alert-detail-panel card" style="margin-top: 20px;">
+  <div class="card-header" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+    <div>
+      <h3 class="card-title" id="aiaiPanelTitle">Yards Not Connected (2+ Consecutive Misses)</h3>
+      <span class="card-subtitle" id="aiaiPanelSubtitle">Loading yard connectivity data…</span>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <select id="aiaiImsFilter" class="filter-input" style="padding: 6px 10px;" onchange="renderAiaiTable()">
+        <option value="ALL">All IMS Systems</option>
+        <option value="PINNACLE">Pinnacle / Pinnacle Pro</option>
+        <option value="POWERLINK">Powerlink</option>
+        <option value="CHECKMATE">Checkmate</option>
+      </select>
+      <input
+        type="text"
+        id="aiaiSearchInput"
+        class="filter-input"
+        placeholder="🔍 Filter alias or name…"
+        style="min-width: 190px; padding: 6px 10px;"
+        oninput="renderAiaiTable()"
+      />
+      <button
+        class="expand-btn"
+        style="background: var(--surface-2); color: var(--text); border: 1px solid var(--border);"
+        onclick="exportAiaiCSV()"
+      >
+        📥 Export CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="detail-content-wrap" id="aiaiTableWrap">
+    <div class="report-loading" style="padding: 30px;">
+      <span class="spinner">⏳</span> Loading AutoInventoryAI connectivity status…
+    </div>
+  </div>
+</div>
+
+<script>
+let aiaiSnapshot = null;
+let currentAiaiFilter = "down";
+let userPickedFilter = false;
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadAiaiConnectivity();
+  setInterval(() => {
+    if (!document.hidden) loadAiaiConnectivity();
+  }, 30000);
+});
+
+function escapeHtml(value) {
+  const s = value === null || value === undefined ? "" : String(value);
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatLocalTime(isoStr) {
+  if (!isoStr) return '<span class="text-muted">—</span>';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return escapeHtml(isoStr);
+  return escapeHtml(d.toLocaleString());
+}
+
+async function loadAiaiConnectivity() {
+  try {
+    const res = await fetch("/api/alerts/autoinventoryai/ims-connectivity");
+    const data = await res.json();
+    if (!data.success) {
+      throw new Error(data.error || "Failed to load AIAI connectivity");
+    }
+
+    aiaiSnapshot = data;
+    const s = data.summary || {};
+    const m = data.monitor || {};
+
+    document.getElementById("aiai-count-down").textContent = Number(s.down || 0).toLocaleString();
+    document.getElementById("aiai-count-watching").textContent = Number(s.watching || 0).toLocaleString();
+    document.getElementById("aiai-count-up").textContent = Number(s.up || 0).toLocaleString();
+    document.getElementById("aiai-count-all").textContent = Number(s.total || 0).toLocaleString();
+
+    const dot = document.getElementById("aiaiMonitorDot");
+    const label = document.getElementById("aiaiMonitorLabel");
+    const meta = document.getElementById("aiaiCycleMeta");
+    const warn = document.getElementById("aiaiConfigWarning");
+
+    if (!m.auth_configured) {
+      dot.className = "status-dot offline";
+      label.innerHTML = "Monitor paused — <strong>BLENDER_API_AUTH</strong> missing in <code>.env</code>";
+    } else if (m.monitor_running) {
+      dot.className = "status-dot online";
+      const currentTxt = m.current_alias ? ` (checking <strong>${escapeHtml(m.current_alias)}</strong>)` : "";
+      label.innerHTML = `Hourly monitor <strong>active</strong>${currentTxt}`;
+    } else {
+      dot.className = "status-dot away";
+      label.textContent = "Monitor idle";
+    }
+
+    const total = m.total_yards || s.total || 0;
+    const checked = m.checked_in_cycle || 0;
+    const interval = m.interval_seconds ? `~${Math.round(m.interval_seconds)}s apart` : "waiting";
+    const lastFinish = m.cycle_finished_at ? ` • Last full cycle: ${new Date(m.cycle_finished_at).toLocaleTimeString()}` : "";
+    meta.textContent = `Cycle progress: ${checked}/${total} yards (${interval})${lastFinish}`;
+
+    if (!m.auth_configured || m.last_cycle_error) {
+      warn.style.display = "block";
+      if (!m.auth_configured) {
+        warn.innerHTML = `
+          <div class="error-title">🔑 Blender API Credentials Required</div>
+          <div class="error-msg">Add <code>BLENDER_API_AUTH=&lt;token&gt;</code> to your <code>.env</code> file to start automated IMS connectivity checks.</div>
+        `;
+      } else {
+        warn.innerHTML = `
+          <div class="error-title">⚠️ Monitor Notice</div>
+          <div class="error-msg">${escapeHtml(m.last_cycle_error)}</div>
+        `;
+      }
+    } else {
+      warn.style.display = "none";
+    }
+
+    // If user hasn't picked a tab yet and 0 yards are down, show All Monitored Yards so table isn't empty on first load
+    if (!userPickedFilter && (s.down || 0) === 0) {
+      selectAiaiFilter("all", "All Monitored AutoInventoryAI Yards", false);
+    } else {
+      renderAiaiTable();
+    }
+  } catch (err) {
+    document.getElementById("aiaiTableWrap").innerHTML = `
+      <div class="report-error" style="margin: 20px;">
+        <div class="error-title">⚠️ Failed to Load Connectivity Status</div>
+        <div class="error-msg">${escapeHtml(err.message)}</div>
+      </div>
+    `;
+  }
+}
+
+function selectAiaiFilter(filterKey, titleText, isUserClick = true) {
+  if (isUserClick) userPickedFilter = true;
+  currentAiaiFilter = filterKey;
+
+  document.querySelectorAll(".alert-tile-card").forEach(c => c.classList.remove("active-tile"));
+  const tile = document.getElementById(`aiai-tile-${filterKey}`);
+  if (tile) tile.classList.add("active-tile");
+
+  document.getElementById("aiaiPanelTitle").textContent = titleText;
+  renderAiaiTable();
+}
+
+function getFilteredAiaiRows() {
+  if (!aiaiSnapshot || !aiaiSnapshot.yards) return [];
+  const query = (document.getElementById("aiaiSearchInput").value || "").trim().toLowerCase();
+  const imsFilter = document.getElementById("aiaiImsFilter").value;
+
+  return aiaiSnapshot.yards.filter(y => {
+    const failures = Number(y.consecutive_failures || 0);
+    if (currentAiaiFilter === "down" && y.status !== "DOWN") return false;
+    if (currentAiaiFilter === "watching" && !(y.status !== "DOWN" && failures === 1)) return false;
+    if (currentAiaiFilter === "up" && !(y.status === "UP" && failures === 0)) return false;
+
+    const ims = (y.ims_name || "").toUpperCase();
+    if (imsFilter === "PINNACLE" && !ims.startsWith("PINNACLE")) return false;
+    if (imsFilter === "POWERLINK" && ims !== "POWERLINK") return false;
+    if (imsFilter === "CHECKMATE" && ims !== "CHECKMATE") return false;
+
+    if (query) {
+      const hay = `${y.alias || ""} ${y.account_name || ""} ${y.ims_name || ""} ${y.last_error || ""}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
+function renderStatusBadge(y) {
+  const failures = Number(y.consecutive_failures || 0);
+  if (y.status === "DOWN") {
+    return `<span class="badge-status badge-danger">DOWN (${failures} misses)</span>`;
+  }
+  if (failures === 1) {
+    return `<span class="badge-status badge-warning">1st Miss (Watching)</span>`;
+  }
+  if (y.status === "UP") {
+    return `<span class="badge-status badge-success">Connected</span>`;
+  }
+  return `<span class="badge-status badge-info">Pending Check</span>`;
+}
+
+function renderAiaiTable() {
+  const wrap = document.getElementById("aiaiTableWrap");
+  const rows = getFilteredAiaiRows();
+  const totalCount = aiaiSnapshot && aiaiSnapshot.yards ? aiaiSnapshot.yards.length : 0;
+
+  document.getElementById("aiaiPanelSubtitle").textContent =
+    `Showing ${rows.length} of ${totalCount} AutoInventoryAI yard(s)`;
+
+  if (rows.length === 0) {
+    let msg = "No yards match this filter.";
+    if (currentAiaiFilter === "down") {
+      msg = "🎉 No AutoInventoryAI yards are currently marked DOWN (2+ consecutive misses).";
+    } else if (currentAiaiFilter === "watching") {
+      msg = "✅ No yards currently have a single pending miss.";
+    }
+    wrap.innerHTML = `<div class="report-info" style="margin: 20px;">${msg}</div>`;
+    return;
+  }
+
+  const trs = rows.map((y, idx) => {
+    const latency = y.last_latency_ms != null ? `${y.last_latency_ms} ms` : "—";
+    const detailText = y.last_error
+      ? escapeHtml(y.last_error)
+      : (y.last_http_status ? `HTTP ${y.last_http_status} (${y.last_attempts || 1} try)` : "—");
+    const downSince = y.down_since ? `<div style="font-size: 11px; color: var(--danger); margin-top: 2px;">Down since ${formatLocalTime(y.down_since)}</div>` : "";
+
+    return `
+      <tr>
+        <td style="width: 44px; font-weight: 600; color: var(--text-muted);">${idx + 1}</td>
+        <td><strong style="color: var(--text);">${escapeHtml(y.alias)}</strong></td>
+        <td>${escapeHtml(y.account_name || y.alias)}</td>
+        <td>
+          <div style="font-weight: 600; font-size: 12px;">${escapeHtml(y.ims_name)}</div>
+          <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">${escapeHtml(y.route)}</div>
+        </td>
+        <td>${renderStatusBadge(y)}${downSince}</td>
+        <td style="text-align: center; font-weight: 600;">${Number(y.consecutive_failures || 0)}</td>
+        <td style="font-size: 12px;">${formatLocalTime(y.last_checked_at)}</td>
+        <td style="font-size: 12px;">${formatLocalTime(y.last_ok_at)}</td>
+        <td style="font-size: 12px; color: var(--text-muted);">${escapeHtml(latency)}</td>
+        <td style="font-size: 12px; color: var(--text-muted); max-width: 260px; word-break: break-word;">${detailText}</td>
+      </tr>
+    `;
+  }).join("");
+
+  wrap.innerHTML = `
+    <div class="table-wrap report-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 44px;">#</th>
+            <th>Alias</th>
+            <th>Yard Name</th>
+            <th>IMS / Route</th>
+            <th>Status</th>
+            <th>Misses</th>
+            <th>Last Checked</th>
+            <th>Last Connected</th>
+            <th>Latency</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${trs}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function exportAiaiCSV() {
+  const rows = getFilteredAiaiRows();
+  if (!rows.length) {
+    alert("No rows available to export.");
+    return;
+  }
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const headers = [
+    "#", "Alias", "Yard Name", "IMS", "Route", "Status",
+    "Consecutive Misses", "Last Checked", "Last Connected", "Down Since",
+    "HTTP Status", "Latency (ms)", "Details"
+  ];
+  const csvRows = rows.map((y, i) => [
+    i + 1,
+    y.alias,
+    y.account_name,
+    y.ims_name,
+    y.route,
+    y.status,
+    y.consecutive_failures,
+    y.last_checked_at || "",
+    y.last_ok_at || "",
+    y.down_since || "",
+    y.last_http_status ?? "",
+    y.last_latency_ms ?? "",
+    y.last_error || ""
+  ]);
+  const lines = [headers, ...csvRows].map(r => r.map(esc).join(","));
+  const csv = "\uFEFF" + lines.join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `aiai_ims_connectivity_${currentAiaiFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+</script>
+{% endblock %}
