@@ -1,9 +1,9 @@
-# Nexus Internal Dashboard
+# Hotlines HQ Dashboard
 
 ## Setup
 
 ```bash
-cd C:\Users\Jamie\Desktop\webapp
+cd C:\Users\Jamie\Desktop\HotlinesHQ
 pip install -r requirements.txt
 python app.py
 ```
