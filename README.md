@@ -20,7 +20,7 @@ Then open http://localhost:5000
 ## Project Structure
 
 ```
-webapp/
+hotlineshq/
 ├── app.py                  # Flask app (routes + mock data)
 ├── requirements.txt        # Dependencies
 ├── README.md               # This file
