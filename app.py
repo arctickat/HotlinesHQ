@@ -334,6 +334,11 @@ def pt_queries_page():
     return render_template("PT_Queries.html")
 
 
+@app.route("/tradelink-signups")
+def tradelink_signups_page():
+    return render_template("tradelink_signups.html")
+
+
 
 @app.route("/alerts")
 @app.route("/alerts/pricing-tool")

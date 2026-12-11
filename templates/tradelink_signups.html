@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}TradeLink.bid — Steps for New Signups{% endblock %}
+{% block page_title %}TradeLink.bid — Steps for New Signups{% endblock %}
+
+{% block content %}
+<div class="greeting-row" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+      <a href="/" style="text-decoration: none; font-size: 14px; color: var(--accent); font-weight: 600;">← Back to Dashboard</a>
+      <span style="color: var(--text-muted); font-size: 13px;">/ AutoValueAI</span>
+    </div>
+    <h2 class="greeting-text" style="display: flex; align-items: center; gap: 8px;">
+      <span>🤖</span> TradeLink.bid
+    </h2>
+    <p class="greeting-date">Steps for New Signups</p>
+  </div>
+</div>
+
+<div class="col-panel" style="max-width: 720px;">
+  <div class="col-panel-header autovalue-header">
+    <span class="col-panel-icon">📋</span>
+    <h3 class="col-panel-title" style="font-size: 1.05rem;">Steps for New Signups</h3>
+  </div>
+  <div class="col-panel-body" style="padding: 24px;">
+    <ol style="margin: 0 0 16px 20px; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--text);">
+      <li>Assign them an alias.</li>
+      <li>Build them out in toolbox if they don’t exist</li>
+      <li>Call and get the receiver installed.</li>
+      <li>Configure Auction Groups in AVAI, and copy over the settings from the BETSYF "yard"</li>
+      <li>They need to fill out the banking info after they log in the first time.</li>
+    </ol>
+    <p style="margin: 0; font-weight: 700; font-size: 15px; color: var(--text);">Done.</p>
+  </div>
+</div>
+
+<div class="col-panel" style="max-width: 720px; margin-top: 24px;">
+  <div class="col-panel-header autovalue-header">
+    <span class="col-panel-icon">💳</span>
+    <h3 class="col-panel-title" style="font-size: 1.05rem;">ACH Payment Gateway Signup for Tradelink</h3>
+  </div>
+  <div class="col-panel-body" style="padding: 24px;">
+    <a href="https://pay.sfpgateway.com/rais-newcustomer" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 600; font-size: 15px; word-break: break-all;">https://pay.sfpgateway.com/rais-newcustomer</a>
+  </div>
+</div>
+{% endblock %}
